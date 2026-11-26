@@ -1,20 +1,20 @@
 # Zdev user guide
 
 Zdev keeps development work in small Markdown tasks and leaves agent execution
-to your coding harness. This guide takes one repository from installation to a
-completed zdev task.
+to your coding harness. This guide walks through one repository from
+installation to a completed, verified task.
 
-For a short worked example, follow [Your first zdev task](getting-started.md).
-The [command guide](commands/index.md) explains the requests you make in chat.
-For experiments and measured optimization, see the [research guide](research.md).
+For a shorter worked example, start with [Your first zdev task](getting-started.md).
+The [command guide](commands/index.md) shows what to ask in chat, and the
+[research guide](research.md) covers experiments and measured optimization.
 
 ## 1. Install zdev
 
-Versioned binaries are available from the
-[latest GitHub release](https://github.com/zayenz/zdev/releases/latest). Follow
-the release notes for the binary installation steps.
+Versioned binaries are published on the
+[latest GitHub release](https://github.com/zayenz/zdev/releases/latest), with
+installation steps in the release notes.
 
-For installation from source with a Rust toolchain, use Cargo:
+To build from source with a Rust toolchain, install via Cargo:
 
 ```sh
 cargo install --git https://github.com/zayenz/zdev --locked
@@ -26,7 +26,7 @@ From a local zdev checkout, use:
 cargo install --path . --locked
 ```
 
-Check the installation:
+Verify the binary:
 
 ```sh
 zdev --version
@@ -41,81 +41,80 @@ zdev skill check codex --scope user
 ```
 
 Replace `codex` with `claude`, `opencode`, `pi`, `omp`, or `agy`. Status `ok`
-means the integration is current. For `missing` or `conflict`, install or
-refresh it:
+means the integration is current; if it reports `missing` or `conflict`,
+install or refresh it:
 
 ```sh
 zdev skill install codex
 ```
 
-User-scoped integrations work across repositories and do not require zdev to be
-initialized in the current project.
+User-scoped integrations apply across repositories without requiring zdev to be
+initialized in each project first.
 
 ## 3. Initialize a repository
 
-On the trunk branch, choose how to store the zdev planning record:
+On your trunk branch, choose how the repository should store `.zdev`:
 
-- Choose **personal** to keep the record in this clone. Add the
-  exact entry `/.zdev/` to `.git/info/exclude`; it stays local and will not
-  travel to another clone or collaborator.
-- Choose **project** when `.zdev` should be portable, reviewed, and shared. Leave
-  it visible to Git and commit it with the repository.
-- Choose **pull-request** when `.zdev` should be tracked and reviewed on the
-  feature branch but omitted from the final squash-merged tree. Leave it
-  visible to Git, commit it during review, and clean it before squash merge.
-- Choose **shadow** when `.zdev` should have Git history but stay out of this
-  repository. Zdev versions it in its own repository at `.zdev/.git`, excludes
-  it here, and makes its branches follow this repository's branches. Add
-  `--shadow-remote <url>` to push it somewhere, or to clone it into a fresh
-  clone. See [zdev shadow](cli/shadow.md).
+- **personal**: keep the record local to this clone. Zdev adds `/.zdev/` to
+  `.git/info/exclude`, so it stays untracked and does not travel to other
+  clones or collaborators.
+- **project**: keep `.zdev` visible to Git and commit it as shared, reviewed
+  project history.
+- **pull-request**: track and review `.zdev` on the feature branch, then remove
+  it with `zdev cleanup squash` right before a squash merge so it stays out of
+  the final tree.
+- **shadow**: give `.zdev` its own Git history at `.zdev/.git` while keeping it
+  excluded from the main repository, with shadow branches following the main
+  repository's branches. Add `--shadow-remote <url>` to push it elsewhere or
+  clone it into another checkout. See [zdev shadow](cli/shadow.md).
 
-Integration scope is separate from record policy. After making the record
-choice, run:
+Integration scope is independent of record policy. Once you have picked a
+policy, run:
 
 ```sh
 zdev init --record personal # or: project, pull-request, shadow
 ```
 
-Zdev records the current branch as trunk. If you need to correct it, run
+Zdev records the current branch as trunk; change it later with
 `zdev config trunk <branch>`.
 
-Inspect settings with `zdev config show` or `zdev config get <key>`. Change
-them with `config set` and `config unset`. Worker changes report the command
-to refresh the integration; they do not rewrite installed files. Run
-`zdev config --help` for supported keys, scopes, and values.
+Inspect settings with `zdev config show` or `zdev config get <key>`, and change
+them with `zdev config set` and `zdev config unset`. Worker-setting changes
+print the command needed to refresh your integration rather than rewriting
+installed files behind your back. Run `zdev config --help` for the full list of
+keys, scopes, and values.
 
-If you prefer a checked-in integration, install it now that the repository is
-initialized:
+If you want a checked-in integration for the repository, install it after
+initializing:
 
 ```sh
 zdev skill install codex --scope project --guidance auto
 ```
 
 Replace `codex` with `claude`, `opencode`, `pi`, `omp`, or `agy`. Project
-installation puts harness-native files under `.codex`, `.claude`, `.opencode`,
-`.pi`, `.omp`, or `.agents`. The `--guidance auto` option uses a root
-`AGENTS.md` or creates `.zdev/guidance.md`; you can instead pass `agents`,
-`zdev`, or a repository-relative Markdown path. Edit that source, then refresh
-and check the integration:
+installs place harness-native files under `.codex`, `.claude`, `.opencode`,
+`.pi`, `.omp`, or `.agents`. `--guidance auto` reuses a root `AGENTS.md` or
+creates `.zdev/guidance.md`; you can also pass `agents`, `zdev`, or a
+repository-relative Markdown path. After editing that guidance file, refresh
+and check the installation:
 
 ```sh
 zdev skill install codex --scope project --force
 zdev skill check codex --scope project
 ```
 
-For a pull-request record, run `zdev cleanup squash` on the clean feature
+With a `pull-request` record, run `zdev cleanup squash` on the clean feature
 branch immediately before squash merge. It deletes only tracked `.zdev` files
-and makes one plain Git commit without a `Zdev-Change-Id`. It requires a
-pull-request record, an attached feature branch, no Git operation in progress,
-and tracked `.zdev` files to remove. This prepares the final tree for squash
-merge. A normal merge or rebase that retains the feature commits also retains
-`.zdev` in reachable history.
+and creates one plain Git commit without a `Zdev-Change-Id`. The command
+requires a pull-request record, an attached feature branch, no Git operation in
+progress, and tracked `.zdev` files to remove. A normal merge or rebase that
+preserves feature commits keeps `.zdev` in reachable history.
 
 ## 4. Create an area
 
-An area groups one objective and its tasks. With a personal, project, or
-shadow record, an area created on the checked-out trunk follows that trunk, which
-other trunk areas may also use:
+An area groups one objective and its tasks. Under a `personal`, `project`, or
+`shadow` record, creating an area on the checked-out trunk puts it in trunk
+mode, which other trunk areas can share:
 
 ```sh
 git switch main
@@ -124,11 +123,12 @@ zdev area create scheduling \
   --objective "Add a tested scheduling API."
 ```
 
-Trunk mode follows later `project.trunk` configuration changes dynamically. It
-does not weaken task ownership or stage unrelated trunk changes.
+Trunk mode tracks `project.trunk` dynamically even if you later change it,
+while keeping task ownership scoped and leaving unrelated changes on trunk
+untouched.
 
-For an isolated area on its own feature branch, create the branch first. Zdev
-binds the area to the checked-out branch when it is not the trunk:
+For an isolated area on its own feature branch, switch to that branch first.
+Zdev binds the area to the checked-out branch whenever it is not the trunk:
 
 ```sh
 git switch -c scheduling
@@ -138,17 +138,17 @@ zdev area create scheduling \
 ```
 
 Pull-request records always create isolated areas. `--branch <branch>` and
-`--trunk` choose the mode explicitly. The `workspace.branching` preference sets
-the default when neither flag is given: `on-request`, the default, gives trunk
-areas on the trunk and keeps agents in the current checkout unless you ask for a
-branch or worktree. `isolated` restores the earlier behavior, where an area
-binds the checked-out branch and implementation runs in a worktree:
+`--trunk` pick the mode explicitly, while `workspace.branching` controls the
+default when neither flag is given: `on-request` (the default) creates trunk
+areas on trunk and keeps implementation in the current checkout unless you ask
+for a branch or worktree, whereas `isolated` binds areas to the checked-out
+branch and runs implementation in a worktree:
 
 ```sh
 zdev config set --global workspace.branching isolated
 ```
 
-Zdev creates this structure:
+Zdev creates this layout:
 
 ```text
 .zdev/scheduling/
@@ -158,18 +158,17 @@ Zdev creates this structure:
   tasks/
 ```
 
-Write shared decisions in `brief.md`. During approved area shaping or an
-authorized investigation task, reusable research may live as separate files
-under `background/`. Keep only readable, stable, source-backed material that
-later tasks need; index every file from the brief and link only relevant files
-from tasks. Do not retain transcripts, raw tool or search dumps, repository
-source copies, temporary prototypes, or lifecycle metadata. The brief remains
-the authoritative synthesis, and each task remains the source of truth for its
-own outcome, boundaries, and done conditions. A standalone investigation stays
-report-only unless you ask to preserve its result.
+Shared decisions belong in `brief.md`. During area shaping or an authorized
+investigation task, reusable research can live as separate files under
+`background/`. Keep only readable, stable, source-backed material that later
+tasks will need, index every file from the brief, and link only the relevant
+files from each task. Skip transcripts, raw tool dumps, copied source files,
+temporary prototypes, and lifecycle metadata. The brief stays the authoritative
+synthesis, and each task owns its own outcome, boundaries, and done conditions.
+A standalone investigation stays report-only unless you ask to save its output.
 
-For a larger area with several related increments, add lightweight slice
-briefs as needed:
+For a larger area spanning several increments, add lightweight slice briefs as
+needed:
 
 ```sh
 zdev slice create scheduling api \
@@ -180,17 +179,17 @@ zdev slice list scheduling
 zdev slice show scheduling api
 ```
 
-Slice files live under `.zdev/scheduling/slices/`. They contain an objective
-and boundaries but no stored status. Tasks may name a slice, and zdev derives
-its ready, blocked, and done counts from those tasks, including zeros for an
-empty slice. Unsliced tasks remain valid and count only in area totals. Task
-selection reports the slice brief to read after the authoritative area brief.
+Slice files live under `.zdev/scheduling/slices/` and hold an objective and
+boundaries with no stored status. Tasks can name a slice, and zdev derives
+ready, blocked, and done counts from those tasks (including zeros for an empty
+slice). Unsliced tasks remain valid and count only in area totals; task
+selection lists the slice brief to read after the area brief.
 
 ### Keep notes for future work
 
 Use `.zdev/_notes/` for unfinished plans, future extensions, open questions,
-and research you want to keep before deciding what work to pursue. Save one
-file per topic, or collect related documents in a folder with nested folders:
+and collected research before deciding what to turn into an area. Save one file
+per topic or group related documents in nested folders:
 
 ```text
 .zdev/_notes/
@@ -203,11 +202,10 @@ file per topic, or collect related documents in a folder with nested folders:
       scheduling-options.md
 ```
 
-There is no required template, metadata, status, or index. A folder README is
-optional and can describe its purpose or where to resume. Research documents
-can be saved together without first curating them into area background.
-Notes follow the repository's existing record policy and stay outside area
-discovery and task selection.
+Notes need no template, metadata, status, or index (a folder `README.md` is
+optional and handy for describing where to resume). Research can be collected
+there without curating it into area background first. Notes follow the
+repository's record policy and stay outside area discovery and task selection.
 
 Ask the skill in ordinary language:
 
@@ -219,19 +217,19 @@ Use zdev to list the contents of _notes/remote-workers/ recursively.
 Use zdev to make an area from the remote-workers note folder.
 ```
 
-These are skill routes, not new CLI commands. Adding a note saves the supplied
-material; listing notes is read-only and shows topic folders as collections by
-default. Making an area from a note follows the ordinary area and brief
-workflow. Useful source notes can be linked from the brief, and selected,
-stable research can move into indexed area background. Remaining material
-stays in `_notes/`. Source notes are kept unless you request cleanup.
-Creating the area alone does not create tasks or start implementation.
+These are skill routes rather than CLI subcommands. Adding a note saves the
+supplied material; listing notes is read-only and shows topic folders as
+collections by default. Turning a note into an area follows the standard area
+and brief workflow: useful source notes can be linked from the brief, stable
+research can move into indexed area background, and remaining material stays in
+`_notes/` unless you ask to clean it up. Creating the area does not create
+tasks or start implementation.
 
 ### Keep one-off work in a general area
 
-If you often have small, unrelated improvements, keep them in an ordinary area
-with the conventional tag `general`. With a personal, project, or shadow record, run
-this on the checked-out trunk to create a trunk area:
+If you regularly have small, unrelated improvements, keep them in a standing
+area tagged `general`. With a `personal`, `project`, or `shadow` record, run
+this on the checked-out trunk for a trunk area:
 
 ```sh
 zdev area create general \
@@ -239,14 +237,13 @@ zdev area create general \
   --objective "Keep concrete one-off improvements as reviewed tasks."
 ```
 
-For an isolated area, first run `git switch -c general`, then the same command
+For an isolated area, run `git switch -c general` first so the same command
 binds the area to that branch.
 
-Maintain a short standing `brief.md` with the shared engineering boundaries,
-testing level, and validation commands. Each one-off task still needs its own
-clear outcome, context, boundaries, completion conditions, and validation.
-Most remain unsliced; add a slice only when several related tasks need one
-shared objective.
+Keep a short standing `brief.md` with your engineering boundaries, testing
+level, and validation commands, while giving each one-off task its own outcome,
+context, boundaries, completion conditions, and validation. Most one-off tasks
+stay unsliced; add a slice only when several related tasks share an objective.
 
 For example:
 
@@ -271,176 +268,177 @@ Focused coverage. Match test work to the behavior or risk in each task.
 - Run the repository's standard validation before completion.
 ```
 
-You can ask the harness to discuss a concrete one-off request and draft its task
-bundle in the same interaction. When no product or testing choice remains, it
-may proceed directly to the exact bundle review without a separate research or
-full-brief pass. You approve that exact bundle or delegate creation and import.
-The harness works on the recorded branch, runs proportionate tests, delegates
-independent review and verification, completes the task, and
-commits the accepted changes. Area creation records the branch; it does not switch it for you.
+You can ask the harness to discuss a concrete one-off request and draft its
+task bundle in the same turn. When no product or testing decision remains open,
+it can go straight to exact-bundle review without a separate research or
+full-brief pass. After you approve that bundle (or delegate creation and
+import), the harness works on the recorded branch, runs proportionate tests,
+delegates independent review and verification, marks the task done, and commits
+the accepted changes. Area creation records the branch without switching to it.
 
 ## 5. Explore and discuss the objective
 
-Zdev is the top-level trigger for its harness workflow. Mention `zdev`,
-`$zdev`, or the existing `.zdev` area when asking for help. Generic requests such as
-“explore this idea” or “review this repository” do not activate zdev by
-themselves.
+Mention `zdev`, `$zdev`, or an existing `.zdev` area when asking your harness
+for help; generic requests such as "explore this idea" or "review this
+repository" do not activate zdev on their own.
 
-Start by asking the harness to use zdev to explore the objective:
+Start by exploring the objective:
 
 ```text
 Use zdev to explore the scheduling objective and build up its brief.
 ```
 
 **Explore an objective** starts in the current checkout, inspects the
-repository, compares useful paths, and builds or revises `brief.md`. Before an
-unrequested branch switch, branch creation, or worktree creation, the harness
-asks which workspace to use and reuses any choice you already made. `wayfind`
-and `shape` are aliases after zdev is active. Exploration presents the resulting
-brief for discussion; it creates tasks only when you also requested task
-creation. For non-trivial work, the normal next step is:
+repository, weighs useful options, and drafts or updates `brief.md` (`wayfind`
+and `shape` are aliases once zdev is active). Before making an unrequested
+branch switch, new branch, or worktree, the harness asks which workspace you
+want and reuses any choice you already made. Exploration presents the brief for
+discussion and creates tasks only if you asked for them too. For non-trivial
+work, the usual next step is:
 
 ```text
 Use zdev to discuss the scheduling brief before we create tasks.
 ```
 
-For implementation, the harness reuses a workspace you explicitly selected.
-Otherwise it uses a worktree as the authoritative checkout. Check the workspace
-reported before implementation and inspect results there. Read-only exploration
-starts in the current checkout.
+For implementation, the harness reuses any workspace you already selected.
+Otherwise it follows `workspace.branching`: under the default `on-request`, it
+implements in the current checkout and creates a branch or worktree only when
+you ask or when the route requires one (such as parallel batches, rolling
+research, or an assigned source worktree). Under `isolated`, it creates a
+worktree as the authoritative checkout and reports that path so you know where
+to inspect results. Read-only exploration always starts in the current checkout.
 
-You can also request a separate source worktree for one task. The worker edits
-and validates there; integration, independent verification, task completion,
-and the final accepted commit happen in the authoritative area checkout.
-Conflicts and unfinished work preserve both locations for recovery.
+You can also ask for a separate source worktree for a single task. The worker
+edits and validates there, while integration, independent verification, task
+completion, and the final commit happen in the authoritative area checkout. If
+conflicts occur or work stops early, both locations are preserved for recovery.
 
-In Codex, you can explicitly request a **parallel batch** of at least two named
-ready tasks. Before it starts, choose the finite task list, destination branch,
-permission to create task worktrees and branches, a total worker-role limit,
-and cleanup preference. Zdev checks likely source overlap, shared interfaces,
-validation resources, repository instructions, and visible competing work.
-Compatible implementations may overlap in separate trees; integration and
-verification still happen one task and one commit at a time. Codex, Claude
-Code, Pi, and capable Oh My Pi sessions support this route. OpenCode offers
-sequential Implement on its current foreground Task surface. T3 orchestration
-also supports sequential work only. The default is four task slots, bounded by
-live harness capacity; reuse explicitly chosen destination and cleanup settings.
+In Codex, Claude Code, Pi, and capable Oh My Pi sessions, you can request a
+**parallel batch** of at least two named ready tasks. Before starting, you
+choose the task list, destination branch, permission to create task worktrees
+and branches, total worker-role limit, and cleanup preference. Zdev checks
+likely file overlap, shared interfaces, validation resources, repository
+instructions, and visible competing work. Compatible implementations can run in
+separate trees at the same time, while integration and verification still
+happen one task and one commit at a time. The default is four task slots,
+bounded by live harness capacity, reusing any destination and cleanup settings
+you already chose. OpenCode offers sequential implementation on its current
+foreground Task surface, and T3 orchestration runs sequential work only.
 
-**Discuss the brief** reads the brief and relevant indexed sources, then
-identifies choices that could materially change behavior, scope, task
-splitting, or validation. It resolves repository facts directly and works
-breadth first across the highest-impact choices. Each round asks up to three
-independent questions, using the harness's structured question tool when
-available. It asks one focused question by default and batches only
-independent questions. An unanswered question is not consent. Discussion tests
+**Discuss the brief** reads the brief and indexed sources, resolves repository
+facts directly, and works breadth-first through the choices that could
+materially change behavior, scope, task splitting, or validation (`grill` is an
+alias). Each round asks one focused question by default, batching up to three
+independent questions through the harness's structured question tool when
+available; an unanswered question is never treated as consent. Discussion tests
 settled decisions against concrete scenarios, updates the brief after each
-round, and stops when no unresolved choice could materially change the work.
-`grill` is an alias.
+round, and stops once no consequential choice remains open.
 
 Other active zdev intents route directly to **Improve**, **Investigate**,
 **Create tasks**, **Implement**, or **Verify**. After each interaction, zdev
-reports the result and relevant next actions. You can explicitly order several
-interactions in one message—for example, “approve this exact bundle and then
-implement.” Zdev then imports the unchanged approved bundle, validates it, and
-starts the next ready task if every implementation gate passes. Approval applies
-only to the artifact shown and does not imply another action.
+reports the result and useful next steps. You can also chain explicit actions
+in one message, such as "approve this exact bundle and then implement", in
+which case zdev imports the unchanged approved bundle, validates it, and starts
+the next ready task if every implementation gate passes. Approval applies only
+to the artifact shown and never implies an unrequested next action.
 
 ## 6. Import reviewed tasks
 
-Your harness sends the proposed task bundle to zdev to render for review:
+Your harness renders a proposed task bundle for review with:
 
 ```sh
 zdev tasks review scheduling --from - --format json
 ```
 
-Zdev stores the bundle and its Markdown review file in local Git
-administrative storage. The JSON result gives the harness a review ID and the
-file path. For non-trivial work, a fresh reviewer reads that Markdown file. If it suggests concrete
-revisions, the harness replaces the stored candidate. A focused correction is
-checked by the same reviewer against the prior findings and the complete
-revised document. A material change to scope, boundaries, dependencies, task
-splitting, or testing strategy receives a fresh full challenge. Storing or
-challenging a candidate does not approve it. The harness presents only the
-final challenged document for explicit approval by default with:
+Zdev stores the bundle and its Markdown preview in local Git administrative
+storage, returning a review ID and file path in JSON. For non-trivial work, a
+fresh reviewer challenges that Markdown file; if it raises concrete revisions,
+the harness replaces the stored candidate. Focused corrections are rechecked by
+the same reviewer against the earlier findings and the full revised document,
+whereas material changes to scope, boundaries, dependencies, task splitting, or
+testing strategy get a fresh full challenge. Storing or challenging a candidate
+never approves it. By default, the harness shows only the final challenged
+document for your approval:
 
 ```sh
 zdev tasks review scheduling --show
 ```
 
-You approve the Markdown once. The harness carries the review ID and imports
-that exact version with
-`zdev tasks import scheduling --reviewed <review-id>`.
+You approve the Markdown once, and the harness imports that exact stored
+revision with `zdev tasks import scheduling --reviewed <review-id>`.
 
-You can override this confirmation step: “create and import the tasks without
-asking me” delegates that decision for the stated scope. The harness still
-reviews and validates the bundle, then imports it and reports the allocated
-tasks. That authority persists through in-scope revisions and continuation;
-only choices outside it need another decision. Creating tasks alone does not
-authorize implementation. An AFK task may also split into useful smaller tasks
-within its existing outcome, boundaries, and testing without new approval.
+You can also delegate that confirmation step: saying "create and import the
+tasks without asking me" authorizes import for the stated scope. The harness
+still challenges and validates the bundle, then imports it and reports the
+allocated tasks. That delegation carries through in-scope revisions and
+continuation, stopping only for choices outside it; creating tasks on its own
+still does not authorize implementation. An AFK task can also split into
+smaller tasks within its existing outcome, boundaries, and testing without
+asking again.
 
-Zdev rejects content that differs from the reviewed bundle. If it changed, the
-harness replaces the stored review and asks for approval again when you retained
-exact-bundle confirmation. Delegated in-scope revisions need no new approval.
-It does not reconstruct or resend the approved document. For
-manual input, direct import remains available: paste the JSON into `zdev tasks import
-scheduling --from -` and press Ctrl-D. `--from path/to/tasks.json` also works
-and leaves the source file in place. Zdev writes one Markdown file per task and
-regenerates `TASKS.md`. Edit task files, not the generated index.
+Zdev rejects content that differs from the reviewed bundle. If anything
+changed, the harness replaces the stored review and asks for approval again
+whenever you kept exact-bundle confirmation (delegated in-scope revisions need
+no second approval), without reconstructing or resending the approved document.
+For manual input, direct import still works: paste JSON into
+`zdev tasks import scheduling --from -` and press Ctrl-D, or pass
+`--from path/to/tasks.json` (which leaves the file in place). Zdev writes one
+Markdown file per task and regenerates `TASKS.md`; edit task files rather than
+the generated index.
 
-For project, pull-request, and shadow records, the harness adds `--commit --format json`
-to its stored-review import, including for the initial task split. Personal
-records keep using ordinary import. A manual direct import can use `zdev tasks
-import scheduling --from - --commit --format json`. Use ordinary import under
-any policy when you explicitly want the additions left uncommitted.
+Under `project`, `pull-request`, and `shadow` records, the harness adds
+`--commit --format json` to stored-review import, including for the initial
+task split, while `personal` records use ordinary import. Manual direct import
+also supports `zdev tasks import scheduling --from - --commit --format json`,
+and you can omit `--commit` under any policy when you want the additions left
+uncommitted.
 
-An initial managed commit includes the config, area metadata, brief,
-referenced slice briefs, new task files, and regenerated `TASKS.md`. If later
-approved work changes the area's tracked `brief.md`, leave it unstaged. The
-committed import validates and includes the brief with the new task files and
-regenerated `TASKS.md`; no separate brief commit is needed. Unrelated staged
-and unstaged changes are preserved. The JSON result includes task IDs, paths,
-the commit hash, and the stable change ID. It also includes the complete ready
-frontier in stable task order.
+An initial managed commit includes config, area metadata, the brief, referenced
+slice briefs, new task files, and the regenerated `TASKS.md`. When later
+approved work edits a tracked `brief.md`, leave it unstaged: the committed
+import validates and commits the brief alongside the new task files and
+`TASKS.md`, preserving any unrelated staged or unstaged changes. The JSON
+output returns task IDs, paths, commit hash, stable change ID, and the full
+ready frontier in stable task order.
 
 ## 7. Run the task loop
 
-In your coding-agent chat, ask for one ready task:
+In chat, ask your harness for one ready task:
 
 ```text
 Use zdev to implement the next task in scheduling.
 ```
 
-The harness selects a task, implements it, runs the agreed validation, and asks
-a fresh agent to review the implementation and verify the result. After a pass,
-it records completion and commits the accepted changes. One implementation request stops after that task. Ask for
-[goal or loop](commands/loop.md) when you want continuation across tasks.
+The harness selects a task, implements it, runs validation, and sends the
+result to a fresh agent for independent review and verification. Once both
+checks pass, it marks the task done and commits the accepted changes, then
+stops. Use [goal or loop](commands/loop.md) when you want to continue across
+tasks automatically.
 
-The remaining commands in this section let you inspect or perform parts of
-that workflow manually.
+The commands below let you inspect or drive parts of that loop directly.
 
-Inspect the branch relationship and next ready task directly when needed:
+Check branch state and the next ready task:
 
 ```sh
 zdev status scheduling --format json
 zdev next scheduling --format json
 ```
 
-The installed implementation workflow uses one read-only collection instead:
+The installed workflow replaces those two calls with one read-only snapshot:
 
 ```sh
 zdev work-context scheduling --format json
 ```
 
-For open work this returns matching status and goal projections, HEAD, and the
-exact staged, unstaged, and untracked evidence. A validated closed area returns
-before branch and Git collection. The `git_untracked` map records content hashes
-for untracked regular files and targets for untracked symlinks, so edits to new
-files also invalidate a snapshot comparison.
-For an untracked nested Git repository, it records HEAD and the repository's
-tracked and untracked changes, excluding ignored files.
+For open work, `work-context` returns matching status and goal projections,
+`HEAD`, and exact staged, unstaged, and untracked evidence; for a validated
+closed area, it returns before branch and Git collection. The `git_untracked`
+map hashes untracked regular files and records targets for untracked symlinks
+so edits to new files invalidate a snapshot comparison. For an untracked nested
+Git repository, it records `HEAD` plus tracked and untracked changes, excluding
+ignored files.
 
-To pass a compact reference between workers, store the context:
+To pass a compact reference between workers, store and compare the snapshot:
 
 ```sh
 zdev work-context scheduling --store --format json
@@ -449,39 +447,37 @@ zdev work-context scheduling --compare <snapshot-id> --format json
 ```
 
 `--store` saves the JSON in local Git administrative storage and returns a
-compact reference. `--show` reproduces the saved bytes. `--compare` collects
-fresh context and reports whether it matches. Before each decision, compare
-the snapshot or collect fresh state. Snapshots remain available throughout
-the workflow.
-Older open snapshots without untracked content evidence remain readable but
-compare unequal to fresh state; capture a new snapshot before verification.
+compact reference, `--show` prints the saved bytes, and `--compare` collects
+fresh context and reports whether anything drifted. Compare the snapshot or
+collect fresh state before every decision. Older open snapshots that lack
+untracked content hashes remain readable but compare unequal to fresh state, so
+capture a new snapshot before verification.
 
-With only an area, zdev ranks ready tasks by AFK suitability, priority, then
-numeric task ID. When you give a fuzzy loop focus, every supported harness
-reads the full ready frontier and chooses the best fit. The focus is guidance,
-not an exact filter, and is applied again after each commit.
+Given only an area, zdev ranks ready tasks by AFK suitability, priority, and
+numeric task ID. When you pass a fuzzy loop focus, every supported harness
+reads the full ready frontier, picks the closest fit, and re-evaluates after
+each commit.
 
-Ask the harness to work on the returned task with zdev. It should:
+When you drive a task manually, the harness should:
 
 1. implement against the task, area brief, and repository guidance;
-2. review and verify the result with a separate agent in a fresh, read-only
-   context with separate specification and repository-standards checks;
-3. fix concrete failures and verify again; and
-4. stop for a real blocker or mark the task ready for completion after both
+2. review and verify the result in a fresh, read-only agent context with
+   separate specification and repository-standards checks;
+3. fix concrete findings and verify again; and
+4. stop on a real blocker or mark the task ready for completion once both
    checks pass.
 
-During an active authorized task, coordination may correct an incidental
-planner-written technical restriction when the agreed outcome requires another
-helper or file. It first checks the original baseline, explicit constraints,
-compatibility promises, and ownership, updates only the active brief or task,
-explains the adjustment, and captures fresh work-context. Changes to the
-outcome or acceptance criteria, explicit user constraints, and unclear
-ownership still require the user. Pending reviewed task bundles retain exact
-revision approval.
+While an authorized task is active, the coordinator can relax an incidental
+planner-written technical restriction if the agreed outcome requires a
+different helper or file. It checks the original baseline, explicit user
+constraints, compatibility promises, and ownership first, updates only the
+active brief or task, explains the adjustment, and captures fresh work-context.
+Changes to the outcome, acceptance criteria, explicit user constraints, or
+unclear ownership still go back to you, and pending reviewed task bundles still
+require approval of the exact revision.
 
-The installed workflow handles completion and staging after verification. If
-you are performing those steps manually, mark the task done and stage the
-accepted source changes:
+The installed workflow handles completion and staging automatically. To perform
+those steps by hand, mark the task done and stage the accepted source paths:
 
 ```sh
 zdev task done scheduling scheduling-001 \
@@ -491,33 +487,33 @@ zdev task done scheduling scheduling-001 \
 git add <explicit-implementation-path>...
 ```
 
-For a `project` or `pull-request` record, also stage the changed task file and
-index. Use the actual task path returned by zdev:
+For a `project` or `pull-request` record, also stage the updated task file and
+index using the exact task path returned by zdev:
 
 ```sh
 git add .zdev/scheduling/tasks/001-add-the-scheduling-model.md \
   .zdev/scheduling/TASKS.md
 ```
 
-For a `shadow` record, stage the same record paths in the shadow repository,
-without the `.zdev/` prefix. `zdev commit` commits both repositories:
+For a `shadow` record, stage those paths inside the shadow repository (without
+the `.zdev/` prefix); `zdev commit` then commits both repositories together:
 
 ```sh
 git -C .zdev add scheduling/tasks/001-add-the-scheduling-model.md \
   scheduling/TASKS.md
 ```
 
-For a `personal` record, leave `.zdev` excluded. Then commit the staged changes:
+For a `personal` record, leave `.zdev` excluded. Commit the staged changes:
 
 ```sh
 zdev commit -m "feat: add scheduling model"
 ```
 
-With a project or pull-request record, `zdev commit` adds a stable
-`Zdev-Change-Id` trailer; personal and shadow records add none to the main
-commit. Repeat `zdev next` until
-the open queue is exhausted. Queue exhaustion does not close the objective;
-close it explicitly after reviewing the result:
+Under `project` and `pull-request` records, `zdev commit` appends a stable
+`Zdev-Change-Id` trailer; `personal` and `shadow` records leave the main commit
+message untouched. Repeat `zdev next` until the open queue is empty. Exhausting
+the queue leaves the objective open, so close it explicitly after reviewing the
+result:
 
 ```sh
 zdev area close scheduling
@@ -525,46 +521,44 @@ zdev area close scheduling
 zdev area reopen scheduling
 ```
 
-Task bundles may set `complexity` to `routine`, `standard`, or `advanced`;
-omission means `standard`. The harness never infers routine work. Advanced work
-gets one read-only plan before its first edit, while every route keeps a fresh
-independent standard verifier.
+Task bundles can set `complexity` to `routine`, `standard` (the default), or
+`advanced`. The harness never downgrades a task to `routine` on its own.
+`advanced` tasks get one read-only plan before the first edit, and every route
+keeps a fresh independent standard verifier.
 
-Activate zdev and ask it to loop or set a goal for an area when you explicitly
-want continuation across tasks. Both words select the same route. The harness
-reports each selected task and completed verified commit. Codex, Claude Code,
-and Oh My Pi can continue natively. OpenCode and Pi complete at most one task
-per invocation and return `CONTINUE` only after a commit and a fresh ready
-work-context.
+Ask zdev to loop or set a goal for an area when you want continuation across
+tasks (both phrases invoke the same route). The harness reports each selected
+task and verified commit. Codex, Claude Code, and Oh My Pi continue natively,
+whereas OpenCode and Pi finish at most one task per invocation and return
+`CONTINUE` after a verified commit when ready work remains.
 
-Inspect or find a logical change after a rebase with:
+Inspect or look up a logical change after a rebase:
 
 ```sh
 zdev change inspect HEAD
 zdev change lookup Z0123456789abcdef...
 ```
 
-You can add tasks while this loop is running with the committed-import command
-from step 6. New task-only commits do not interrupt the selected task. Finish
-that task, then consider the additions at the next `zdev next`.
+You can also add tasks mid-loop using the committed-import command from step 6.
+Task-only commits do not interrupt the active task; the loop picks up the new
+tasks at the next `zdev next`.
 
 ## 8. Keep the area current
 
-Before selecting or completing work, require
-`branch_status.task_work.safe` in JSON status. If trunk advances while the
-checked-out branch, anchor, ancestry, and linear history remain valid, zdev
-reports one rebase advisory and allows ordinary task work to continue. Run the
-explicit rebase when you need current trunk changes or are preparing to
-integrate:
+Before selecting or completing work, require `branch_status.task_work.safe` in
+JSON status. If trunk advances while the checked-out branch, anchor, ancestry,
+and linear history remain intact, zdev prints one rebase advisory and lets
+ordinary task work continue. Rebase explicitly when you need newer trunk
+changes or are ready to integrate:
 
 ```sh
 zdev area rebase scheduling
 ```
 
-An explicit trunk area instead resolves current `project.trunk` on every
-operation. Require that branch to be checked out and safe, but do not request a
-rebase or freshness step. Keep exact area/task attribution when inspecting and
-staging changes shared on trunk.
+An explicit trunk area resolves `project.trunk` on every operation instead: it
+requires that branch to be checked out and safe, never asks for a rebase or
+freshness check, and still enforces exact area and task ownership when staging
+shared-trunk changes.
 
 If Git stops on a conflict, resolve and stage the files, then continue or
 abort:
@@ -575,85 +569,83 @@ zdev area rebase scheduling --abort
 ```
 
 See the [workflow reference](workflow.md) for dependent areas, base anchors,
-verification responsibilities, and recovery.
+verification rules, and recovery.
 
 ## Harness notes
 
 ### Codex
 
 Codex uses one `$zdev` skill, collaboration agents, and a fresh verification
-context. A project integration lives under `.codex/skills/zdev`. Asking zdev to
-loop or set a goal uses Codex's native goal when clear and falls back to one
-verified task only when inspection proved clear but native creation is unavailable.
+context, installed under `.codex/skills/zdev` for project scope. Loop and goal
+requests use Codex's native goal when clear and fall back to one verified task
+only if inspection proved clear while native goal creation is unavailable.
 
 ### Claude Code
 
 Start Claude Code from the repository root and accept workspace trust for a
-project installation. The integration provides one zdev skill, scoped
-implementer and verifier agents, and packaged workflows used by the skill.
+project installation. The integration installs one zdev skill, scoped
+implementer and verifier agents, and packaged workflows driven by the skill.
 
 ### OpenCode
 
-OpenCode installs one skill plus agents and route commands under `.opencode`.
-`/zdev-plan <area> [planner-profile]` plans the explicit next task read-only.
-Asking zdev to loop or set a goal completes at most one task and returns
-`CONTINUE` only after a verified commit when ready work remains. OpenCode
-discovers project skills when started from a subdirectory in the worktree. Its
-explicit parallel command checks the current Task surface before mutation.
-Foreground batches do not return coordinator control per completed child, so
-the command creates no task worktrees and offers sequential implementation.
+OpenCode installs one skill plus agents and route commands under `.opencode`,
+and discovers project skills even when started from a subdirectory.
+`/zdev-plan <area> [planner-profile]` plans the next task read-only. Loop and
+goal requests complete at most one task and return `CONTINUE` when ready work
+remains. Because OpenCode's current foreground Task surface does not return
+coordinator control per completed child, its parallel command checks the
+surface before mutating anything, creates no worktrees, and offers sequential
+implementation instead.
 
 ### Pi
 
 Pi installs a skill, prompt templates, and the `zdev_subagent` extension under
-`.pi`. The extension starts a fresh child Pi process for each implementation or
-verification handoff and accepts a frozen role/profile/model/effort selection
-for each single or batch item. `/zdev-plan <area> [planner-profile]` stops after
-one read-only planner. Its explicit parallel prompt can bound initial planner
-and source-implementer children across assigned worktrees. A session-local run
-returns one result at a time; Pi integrates and verifies it before explicitly
-continuing queued work, then completes and commits each result serially. Goal
-and loop are the same bounded one-task continuation route. User installations use
-`$PI_CODING_AGENT_DIR`, or `~/.pi/agent` when the variable is unset.
+`.pi`. The extension spawns a fresh child Pi process for each implementation or
+verification handoff, carrying a frozen role, profile, model, and effort
+selection per item. `/zdev-plan <area> [planner-profile]` stops after one
+read-only planner. Its parallel prompt bounds initial planners and source
+implementers across assigned worktrees, returning one result at a time so Pi
+can integrate, verify, complete, and commit each task serially before
+continuing queued work. Goal and loop run the bounded one-task continuation
+route. User installs live under `$PI_CODING_AGENT_DIR` (or `~/.pi/agent` when
+unset).
 
 ### Oh My Pi
 
 Oh My Pi is separate from plain Pi. It installs a skill and constrained native
 task agents under `.omp` and uses OMP's built-in `task` and `hub` facilities.
-`/zdev-plan <area> [planner-profile]` invokes one blocking read-only planner.
-The root skill's goal and loop route first checks for an unfinished OMP goal.
-If none exists, it uses a native goal when available or falls back to one
-verified task. An ambiguous goal state blocks the workflow.
-A user installation goes to `$PI_CODING_AGENT_DIR`, or `~/.omp/agent` when the
-variable is unset.
+`/zdev-plan <area> [planner-profile]` runs one blocking read-only planner. The
+root skill's goal and loop route checks for an unfinished OMP goal first; if
+none exists, it uses a native goal when available or falls back to one verified
+task, blocking if goal state is ambiguous. User installs live under
+`$PI_CODING_AGENT_DIR` (or `~/.omp/agent` when unset).
 
-OMP 17.2.15 may find the skill but miss user task agents when
-`PI_CODING_AGENT_DIR` relocates the user root. The install and check commands
-warn about this. Unset the variable or use a project install under `.omp` until
-upstream discovery is fixed.
+OMP 17.2.15 can find the skill while missing user task agents when
+`PI_CODING_AGENT_DIR` relocates the user root. `zdev skill install` and
+`zdev skill check` warn about this; unset the variable or use a project install
+under `.omp` until upstream discovery is fixed.
 
 ### Google Antigravity
 
 Google Antigravity (`agy`) installs the zdev Skill under `.agents/skills/zdev`
 and its role subagents under `.agents/agents/zdev-*/agent.md`. The Skill is the
-workflow entrypoint; zdev keeps durable goal state in `.zdev`, while
-Antigravity's `invoke_subagent` dispatches the planner, implementer, and
-verifier agents. Antigravity workflows are a legacy surface being migrated to
-Skills. User installations use `~/.gemini/config`, or
-`$ANTIGRAVITY_CONFIG_DIR` when set.
+workflow entrypoint: zdev keeps durable goal state in `.zdev`, while
+Antigravity's `invoke_subagent` dispatches planner, implementer, and verifier
+agents. Antigravity workflows are a legacy surface migrating to Skills. User
+installs live under `~/.gemini/config` (or `$ANTIGRAVITY_CONFIG_DIR` when set).
 
 ## Scoped worker choices
 
-Choose a named profile for one zdev interaction or an authorized multi-task
-run without saving it as the default. Zdev resolves concrete role settings at
-the start and keeps them for that run, including retries and continuation. A
-one-off role choice overrides only that logical step. Task complexity still
-chooses the implementation role; it does not choose the profile.
+You can pick a named profile for one zdev interaction or an authorized
+multi-task run without changing your saved default. Zdev resolves concrete role
+settings at the start and holds them fixed through retries and continuation,
+while a one-off role override applies only to that logical step. Task
+complexity selects the implementation role, not the profile.
 
-In Codex, “plan next task with advanced planner” selects and snapshots the next
-ready task, returns a read-only plan with the selected planner model and effort,
+In Codex, "plan next task with advanced planner" selects and snapshots the next
+ready task, writes a read-only plan using the chosen planner model and effort,
 and stops. A later implementation request rechecks that exact task and reuses
-the plan only while its task requirements and baseline remain applicable.
+the plan only while its requirements and baseline still match.
 
 ## Get help
 

@@ -12,75 +12,82 @@ next task
   → next task
 ```
 
-The harness coordinates execution. Zdev stores the area brief, task files,
-generated task index, and branch metadata. Git stores accepted source
-history and any rebase in progress.
+Your harness coordinates execution, zdev stores the area brief, task files,
+generated index, and branch metadata, and Git holds accepted source history and
+any rebase in progress.
 
-The [user guide](user-guide.md) contains the complete installation and first-run
-path. This reference explains what the workflow means and how to recover when
-it stops.
+The [user guide](user-guide.md) walks through installation and a first run.
+This reference describes the workflow rules and how to recover when a run
+stops.
 
 ## What zdev records
 
-Your coding harness implements and verifies the work. Zdev records durable task
-files, dependency selection, branch relationships, and stable Git change IDs.
+Your coding harness implements and verifies the work, while zdev tracks durable
+task files, dependency selection, branch relationships, and stable Git change
+IDs.
 
-Harness integrations render the same task contract and repository guidance in
-their native formats. During implementation, source and tests may change while
-`.zdev` remains unchanged. Verification runs in a fresh, read-only context. After
-both specification and repository-standards checks pass, update the task and
-commit the accepted files.
+Every harness integration renders the same task contract and repository
+guidance in its native format. During implementation, source and tests change
+while `.zdev` stays untouched. Verification runs in a fresh, read-only context;
+only after both specification and repository-standards checks pass do you mark
+the task done and commit the accepted files.
 
 ## Coding and review guidance
 
-The [Coding guidelines](coding-guidelines.md) introduce the common
-expectations. [Review and verification](review-and-verification.md) explains
-the agent requests and their stopping points.
+[Coding guidelines](coding-guidelines.md) covers the shared code-quality bar,
+and [Review and verification](review-and-verification.md) explains the agent
+requests and their stopping points.
 
-Installed integrations share one [coding guide](../templates/zdev/references/coding.md).
-Planners describe responsibilities and changed contracts in the existing plan;
-implementers reassess those boundaries and check names, effects, structure, and
-completion evidence. The guide keeps design proportional to the change and
-preserves the brief's testing level. It requires neither a fixed implementation
-order nor a report for every identifier.
+All installed integrations share one
+[coding guide](../templates/zdev/references/coding.md). Planners outline
+responsibilities and changed contracts; implementers revisit those boundaries
+and check naming, side effects, structure, and completion evidence. The guide
+keeps design proportional to the change and honors the brief's testing level
+without demanding a fixed editing order or a report on every identifier.
 
-Verifiers assess the same standards alongside the task requirements. Before
-substantive findings drive rework or reporting, someone other than their author
-checks the locations, applicable rules, consequences, and severity against the
-same code state. An independent coordinator can inspect that evidence;
-otherwise a fresh verifier uses the retained execution profile. Zero findings
-and mechanical validation-write bookkeeping need no additional pass. Open
-questions and unavailable required evidence prevent a passing result.
+Verifiers check the same standards alongside task requirements. Before
+substantive findings trigger rework or get reported, someone other than their
+author verifies the locations, rules, consequences, and severity against the
+same code state (an independent coordinator can inspect that evidence directly;
+otherwise a fresh verifier runs under the retained execution profile). Zero
+findings and routine validation bookkeeping need no extra pass, while open
+questions or missing required evidence prevent a pass.
 
 ## Branch orientation
 
-An area either follows the configured project trunk or records its own Git
-branch in isolated mode. With personal and project records, an area created on
-the checked-out trunk without a mode flag is a trunk area under the default
-`workspace.branching` value `on-request`. On another branch, under `isolated`,
-or with pull-request records, the area binds the checked-out branch. `--trunk`
-and `--branch` always choose the mode explicitly. An independent isolated
-area's effective base is project trunk; a dependent area names one parent area,
-whose branch becomes its effective base.
-One thread per area is the default. Several areas may share a thread, worktree,
-and branch, while task ownership remains area- and task-specific.
+An area either follows the configured project trunk or records its own branch
+in isolated mode. Under `personal`, `project`, and `shadow` records, creating
+an area on the checked-out trunk without a mode flag produces a trunk area
+under the default `workspace.branching = "on-request"`. On another branch,
+under `workspace.branching = "isolated"`, or with a `pull-request` record, the
+area binds the checked-out branch. `--trunk` and `--branch` always override the
+default. An independent isolated area uses project trunk as its effective base;
+a dependent area names a parent area whose branch becomes its effective base.
+One thread per area is the usual setup, though several areas can share a
+thread, worktree, and branch while keeping task ownership scoped to each area
+and task.
 
-Initialization records trunk when HEAD names a branch; configure it before
-managed work when initialization occurred on detached HEAD. Isolated area
-creation records a branch and an initial base anchor when available. A
-trunk area stores no branch or anchor and resolves current configured trunk
+`zdev init` records trunk automatically when `HEAD` names a branch; if you
+initialize on detached `HEAD`, set trunk explicitly before starting managed
+work. Isolated area creation records the branch and an initial base anchor when
+available, whereas a trunk area stores neither and resolves `project.trunk`
 dynamically.
 
-Before the first initialization, the harness asks whether `.zdev` is a personal,
-project, or pull-request record. Personal state uses the exact clone-local
-`.git/info/exclude` entry `/.zdev/`. Project state remains visible to Git as
-lasting shared state. Pull-request state is committed for branch review but is
-removed with `zdev cleanup squash` before squash merge. This record-policy
-decision is separate from the user or project scope of a harness integration.
-Repositories that already have `.zdev` keep their existing treatment without
-another question.
+Before the first initialization, the harness asks whether `.zdev` should use a
+`personal`, `project`, `pull-request`, or `shadow` record:
 
-Correct an existing binding or choose trunk mode explicitly:
+- `personal` writes `/.zdev/` to clone-local `.git/info/exclude`;
+- `project` leaves `.zdev` visible to Git as shared project history;
+- `pull-request` commits `.zdev` for branch review and removes it with
+  `zdev cleanup squash` before squash merge; and
+- `shadow` versions `.zdev` in its own repository at `.zdev/.git`, excluded
+  from the main repository, with branches tracking the main repository's
+  branches.
+
+Record policy is independent of user or project integration scope, and
+repositories that already have `.zdev` keep their policy without asking again.
+
+Correct an existing binding or switch to trunk mode explicitly:
 
 ```text
 zdev config trunk <trunk-branch>
@@ -90,29 +97,30 @@ zdev area bind <area> --trunk
 
 Read `branch_status` from `zdev status <area> --format json` during orientation:
 
-- `branch_matches` says whether the area's branch is checked out.
-- `mode` distinguishes a stored isolated branch from an explicit trunk area;
-  `branch` is the resolved required branch in either case.
-- `fresh` says whether the current effective-base tip is in the area branch.
-- `anchor_valid` says whether the durable boundary between inherited and
+- `branch_matches`: whether the area's required branch is checked out.
+- `mode`: distinguishes an isolated branch binding from an explicit trunk area
+  (`branch` holds the resolved required branch in both cases).
+- `fresh`: whether the current effective-base tip is an ancestor of the area
+  branch.
+- `anchor_valid`: whether the recorded boundary between inherited and
   area-owned commits still exists.
-- `finalized` says whether that boundary has advanced to the current base tip.
-- `task_work.safe` says whether ordinary task selection, implementation,
-  verification, and completion may continue. `stale_advisory` distinguishes a
-  valid but stale relationship from an unsafe state.
+- `finalized`: whether that boundary has advanced to the current base tip.
+- `task_work.safe`: whether task selection, implementation, verification, and
+  completion may proceed (`stale_advisory` separates a valid-but-stale link
+  from an unsafe state).
 
-A rewritten parent can leave the old anchor valid while the link is stale.
-Current-base ancestry, not anchor containment, determines freshness.
-Staleness is advisory while the recorded branch is checked out, both branches
-and ancestry remain inspectable, the anchor is contained, child history after
-it is linear, and no Git recovery operation is active. Status reports one
-explicit rebase advisory in that case. Wrong or detached branches, missing or
-invalid facts, nonlinear history, and active Git operations remain blockers.
-Trunk areas require resolved trunk to be checked out and inspectable, but never
-require an anchor, freshness check, or rebase advisory.
+A rewritten parent can leave the old anchor valid while making the link stale,
+so current-base ancestry (not anchor containment) determines freshness.
+Staleness stays advisory as long as the recorded branch is checked out, both
+branches and their ancestry are inspectable, the anchor is contained, child
+history after the anchor is linear, and no Git recovery operation is active.
+Status prints one rebase advisory in that case; wrong or detached branches,
+missing or invalid facts, nonlinear history, and active Git operations remain
+blockers. Trunk areas require the resolved trunk branch to be checked out and
+inspectable, with no anchor, freshness check, or rebase advisory.
 
-For an occasional two-area stack, create the parent branch and area first.
-Create the child branch from the parent, then record the link:
+For a two-area stack, create the parent branch and area first, branch the child
+from the parent, and record the parent link:
 
 ```text
 git switch -c <parent-branch>
@@ -122,52 +130,53 @@ zdev area create <child> --title <title> --objective <objective>
 zdev area parent <child> <parent>
 ```
 
-Area dependencies model branch ancestry. `blocked_by` models task order, and
-may name a full task ID from another area, such as `platform-009`; bundle keys
-stay local to their bundle. A cross-area blocker does not change branch
-parents, rebase order or freshness checks. A task becomes ready when each
-blocker's task file in the current checkout is `done`. When every open task in
-an area waits on another area, the area's queue is `blocked`, and `zdev area
-close` refuses to close an area whose open tasks block tasks elsewhere.
+Area parents model branch ancestry, whereas `blocked_by` models task order and
+may name a full task ID from another area such as `platform-009` (bundle keys
+stay local to their bundle). Cross-area blockers do not alter branch parents,
+rebase order, or freshness checks. A task becomes ready once every blocker's
+task file in the current checkout is `done`. When every open task in an area
+waits on another area, the queue is `blocked`, and `zdev area close` refuses to
+close an area whose open tasks still block tasks elsewhere.
 
 ## Managed rebases
 
-Rebasing is the supported way to incorporate effective-base changes. Run this
-on the area's branch with a clean worktree:
+Rebasing is the supported way to pull effective-base changes into an isolated
+area. Run this on the area's branch with a clean worktree:
 
 ```text
 zdev area rebase <area>
 ```
 
-For an explicit trunk area, this command returns `unchanged`. The area already
-uses the configured trunk branch.
+For an explicit trunk area, the command returns `unchanged` because the area
+already tracks the configured trunk.
 
-Zdev uses the stored anchor as the old boundary and the current effective-base
-tip as the new boundary. It never merges, changes branches, rebases another
-worktree, force-pushes, resolves conflicts, or recursively updates descendants.
-A fresh and finalized link is a successful no-op.
+Zdev replays area-owned commits from the stored anchor onto the current
+effective-base tip. It never merges, switches branches, touches another
+worktree, force-pushes, resolves conflicts, or rebases descendants; a fresh,
+finalized link is a no-op.
 
-If Git stops for conflicts, resolve and stage them, then continue or abort:
+If Git stops on conflicts, resolve and stage them, then continue or abort:
 
 ```text
 zdev area rebase <area> --continue
 zdev area rebase <area> --abort
 ```
 
-Zdev advances the anchor only after a successful rebase. If you finish with
+The anchor advances only after the rebase completes. If you finish with
 `git rebase --continue`, run `zdev area rebase <area>` afterward so zdev can
 verify the result and finalize the anchor.
 
-For a longer chain, update one link at a time from parent to child. Parent
-completion is unnecessary. Child work may continue on a stale-but-safe link;
-rebase when it needs newer parent changes or approaches integration.
+For a longer stack, rebase one link at a time from parent to child. The parent
+does not need to be finished first, and child work can continue on a
+stale-but-safe link until it needs newer parent commits or approaches
+integration.
 
 ## Planning and task creation
 
-An area represents one coherent objective. `brief.md` is the concise source of
-truth for shared conclusions. Task-specific details belong in the task file.
+An area captures one coherent objective. Shared conclusions belong in
+`brief.md`, while task-specific details live in each task file.
 
-When an area contains several related increments, optional slice briefs under
+When an area spans several related increments, optional slice briefs under
 `.zdev/<area>/slices/` give each increment a name, objective, and boundaries:
 
 ```sh
@@ -177,42 +186,40 @@ zdev slice list <area>
 zdev slice show <area> <key>
 ```
 
-Slices have no stored status and tasks do not have to belong to one. A task may
-name an existing slice in its routing frontmatter. Zdev derives per-slice
-ready, blocked, and done counts from those tasks, including zero counts for an
-empty slice; unsliced tasks appear only in area totals. Task list, show, next,
-status, and generated index output carry the applicable slice context. The area
-brief remains authoritative for shared decisions and testing.
+Slices carry no stored status and tasks do not need to belong to one. When a
+task names an existing slice in its routing frontmatter, zdev derives per-slice
+ready, blocked, and done counts (including zeros for an empty slice), while
+unsliced tasks appear only in area totals. Task list, show, next, status, and
+generated index output include the slice context, and the area brief stays
+authoritative for shared decisions and testing.
 
-During approved area shaping or an authorized investigation task, retain
-research under `.zdev/<area>/background/` only when later tasks will reuse
-readable, stable, source-backed material. Index every retained file from the
-brief, and link only relevant files from each task. Do not retain transcripts,
-raw tool or search dumps, repository source copies, temporary prototypes, or
-lifecycle metadata. The brief remains the authoritative synthesis; background
-files do not override it or a task's outcome, boundaries, and done conditions.
-Standalone investigations remain report-only unless the user asks to preserve
-their result. Unfinished plans, future ideas, and collected research documents
-may be saved under `.zdev/_notes/` as individual files or folders, including
-nested folders. Notes need no metadata or index and remain outside the task
-queue. The skill routes add note, list notes, and make area from note through
-ordinary filesystem tools and the existing area workflow. See
-[Notes for future work](user-guide.md#keep-notes-for-future-work).
+During approved area shaping or an authorized investigation task, save
+research under `.zdev/<area>/background/` only when later tasks need readable,
+stable, source-backed material. Index every retained file from the brief and
+link only relevant files from each task; leave out transcripts, raw tool dumps,
+copied source files, temporary prototypes, and lifecycle metadata. Background
+files never override the brief or a task's outcome, boundaries, and done
+conditions, and standalone investigations stay report-only unless you ask to
+save their findings. Unfinished plans, future ideas, and collected research can
+live in `.zdev/_notes/` as individual files or nested folders without metadata
+or an index, outside the task queue. The skill routes add-note, list-notes, and
+make-area-from-note through normal filesystem tools and the area workflow (see
+[Notes for future work](user-guide.md#keep-notes-for-future-work)).
 
-Review the initial task split before import. This human checkpoint determines
-scope, sequencing, and dependencies. Later execution continues until it
-reaches a decision that changes that boundary.
+Review the initial task split before import: this human checkpoint settles
+scope, sequencing, and dependencies, after which execution continues until it
+hits a decision that would cross that boundary.
 
-Planning, audits, research, diagnosis, and prototypes are harness methods, not
-zdev state types. They refine the brief or propose tasks. Only reviewed,
-agent-ready implementation work enters the task queue.
+Planning, audits, research, diagnosis, and prototypes are harness methods
+rather than zdev record types; they refine the brief or propose tasks, while
+only reviewed, agent-ready implementation work enters the queue.
 
 ### General one-off work
 
-Use `general` as a conventional standing area when small, unrelated
-improvements do not justify a new area each time. It has no special lifecycle
-rules. Run the command on the checked-out trunk to create a trunk area under
-the default `workspace.branching` value `on-request`:
+Use `general` as a conventional standing area for small, unrelated improvements
+that do not warrant a new area each time. It follows the exact same lifecycle
+rules as any other area. On the checked-out trunk under default
+`workspace.branching = "on-request"`, create a trunk area with:
 
 ```sh
 zdev area create general \
@@ -220,223 +227,222 @@ zdev area create general \
   --objective "Keep concrete one-off improvements as reviewed tasks."
 ```
 
-For an isolated area, create or switch to the desired branch first; the same
-command then binds the area to that branch. Pull-request records always use
-the isolated form.
+For an isolated area, switch to or create the branch first so the same command
+binds that branch (`pull-request` records always use the isolated form).
 
-Keep its brief short and reusable: shared engineering boundaries, the agreed
-testing level, and repository validation. Put each one-off outcome, context,
-boundaries, completion conditions, and validation in its task. Unsliced tasks are the
-default; optional slices help only when several tasks share one narrower
-objective.
+Keep its brief short and reusable (shared engineering boundaries, testing
+level, and validation commands), and put each one-off task's outcome, context,
+boundaries, done conditions, and validation in the task itself. Leave most
+one-off tasks unsliced unless several share one narrower objective.
 
-Every area starts open. An empty or exhausted queue leaves its objective open;
-after reviewing the outcome, close it explicitly with `zdev area close <area>`.
-Use `zdev area reopen <area>` before importing or reopening tasks. Both
-mutations use the area's ordinary task-work branch-safety gate.
+Every area starts open, and an empty or exhausted queue leaves the objective
+open until you run `zdev area close <area>`. Use `zdev area reopen <area>`
+before importing or reopening tasks; both mutations use the normal task-work
+branch-safety gate.
 
-Discussion may proceed directly to exact task-bundle review when the request
-explicitly asks for task creation and settles the product and testing choices.
-This route skips unnecessary research or a new full brief. Task import requires exact bundle approval or existing delegated authority
-covering its scope. The route retains safe branch state, proportionate testing, independent
-verification, recorded completion, and a commit. Zdev never creates or switches
-the `general` branch. The harness asks before making that Git change unless the
-user already chose it.
+Discussion can move straight to exact task-bundle review when a request asks
+for task creation and already settles the product and testing choices, skipping
+unnecessary research or a new brief. Import still requires exact-bundle
+approval or existing delegated authority covering that scope, and execution
+keeps the same branch-safety, testing, independent verification, completion,
+and commit gates. Zdev never creates or switches the `general` branch; the
+harness asks first unless you already authorized that change.
 
-Creating tasks stores a valid candidate before independent challenge. A fresh
+Task creation stores a valid candidate before independent challenge. A fresh
 reviewer reads the returned Markdown path, and concrete revisions replace the
-stored candidate. Focused corrections are checked by the same reviewer against
-the prior findings and the complete revised document. Material changes to
-scope, boundaries, dependencies, task splitting, or testing strategy receive a
-fresh full challenge. Present the final challenged document for approval unless
-the user already delegated task creation and import within its scope. Storage
-and independent challenge alone do not grant that authority.
+stored candidate: focused corrections go back to the same reviewer against the
+prior findings and full revised document, while material changes to scope,
+boundaries, dependencies, task splitting, or testing strategy receive a fresh
+full challenge. The final challenged document is presented for your approval
+unless you already delegated task creation and import for that scope (storage
+and challenge alone never grant import authority).
 
-Zdev must be active before intent routing. A `zdev` or `$zdev` cue, a
-request to work through an existing `.zdev` area, or an unmistakable reference to
-stored zdev work activates it; the mere presence of `.zdev` does not. Generic
-words such as “audit,” “explore,” or “discuss” also do not activate zdev. Once
-active, the harness selects one direct interaction:
+Zdev must be active before intent routing. Saying `zdev` or `$zdev`, asking to
+work in an existing `.zdev` area, or clearly referring to stored zdev work
+activates it; the mere presence of `.zdev` or generic words such as "audit",
+"explore", or "discuss" do not. Once active, the harness selects one direct
+interaction:
 
-- **Explore an objective** builds or revises the area brief
-  (`wayfind` and `shape` are aliases).
-- **Discuss the brief** identifies consequential choices, tests them
-  in breadth-first rounds, and records decisions (`grill` is an alias).
+- **Explore an objective** builds or revises the area brief (`wayfind` and
+  `shape` are aliases).
+- **Discuss the brief** surfaces consequential choices, tests them in
+  breadth-first rounds, and records decisions (`grill` is an alias).
 - **Improve**, **Investigate**, **Create tasks**, **Implement**, and **Verify**
   remain separate actions.
 
-Every interaction uses the same question policy. The harness asks one focused
-question when the answer determines the next step, batches only independent
-questions, recommends an answer with its trade-off, and treats no answer as no
-consent. It reuses choices already stated for the work. Discussion and read-only
-orientation begin in the current checkout. Implementation reuses an explicit
-workspace choice. Otherwise the harness reads `workspace.branching`: under the
-default `on-request`, it implements in the current checkout and creates a branch
-or worktree only when you ask or the route needs one, as parallel batches,
-rolling research, and an assigned source worktree do. Under `isolated`, it
-creates a worktree as its authoritative checkout and reports that location. A
-branch switch in the existing checkout still needs a user choice when it was
-not already authorized.
+Every interaction follows the same question policy: ask one focused question
+when the answer determines the next step, batch only independent questions,
+recommend an option with its trade-off, treat no answer as no consent, and
+reuse choices already stated. Discussion and read-only orientation start in the
+current checkout. Implementation reuses any explicit workspace choice;
+otherwise the harness checks `workspace.branching`. Under the default
+`on-request`, it implements in the current checkout and creates a branch or
+worktree only when you ask or when the route requires one (parallel batches,
+rolling research, or an assigned source worktree). Under `isolated`, it creates
+a worktree as its authoritative checkout and reports that path. Switching
+branches in the existing checkout still needs your consent unless already
+authorized.
 
-An explicitly chosen assigned-worktree implementation keeps this admitted
-checkout as the destination. It stores context for the exact task, gives the
-worker an ordinary linked worktree at that baseline, and transports only an
-inspected source commit back through a no-commit three-way Git operation.
-Destination drift, deletion, binary data, and executable modes use Git's normal
-merge semantics. Verification snapshots, completion records, staging, and the
-final zdev commit remain destination-only.
+An explicitly requested assigned-worktree implementation keeps the admitted
+checkout as its destination: it stores context for the exact task, gives the
+worker a linked worktree at that baseline, and transports only an inspected
+source commit back via a no-commit three-way Git merge (using Git's normal
+merge semantics for destination drift, deletions, binary files, and executable
+bits). Verification snapshots, completion records, staging, and the final zdev
+commit all stay in the destination checkout.
 
-An explicit **Parallel** interaction may overlap one finite, user-approved
-batch of compatible ready tasks in separate assigned worktrees. The user also
-chooses the destination, total delegated-role limit, and cleanup preference.
-Codex, Claude Code, and Pi support this route. OpenCode checks its visible Task
-surface before mutation, then offers sequential Implement because current
-foreground batches do not return coordinator control per completed child.
-Oh My Pi supports parallel work when its live background-worker capabilities
-qualify. T3 orchestration currently supports sequential work only.
-Parallel workers may overlap, but destination integration,
-independent verification, task completion, and zdev commits remain serial.
+An explicit **Parallel** request can overlap a finite, user-approved batch of
+compatible ready tasks in separate assigned worktrees, with you choosing the
+destination, total delegated-role limit, and cleanup preference. Codex, Claude
+Code, and Pi support this route, and Oh My Pi supports it when live
+background-worker capabilities qualify. OpenCode checks its Task surface before
+mutating anything and falls back to sequential implementation because its
+foreground batches do not return coordinator control per completed child; T3
+orchestration supports sequential work only. Even when workers overlap,
+destination integration, independent verification, task completion, and commits
+stay serial.
 
-After each interaction, zdev reports its result and relevant next actions. A
-single user message may explicitly order several interactions. For example,
-approving the exact task bundle and asking for implementation requests import
-followed by the next ready task, provided the import and implementation gates
-pass. Discussion remains the normal optional checkpoint before drafting tasks.
-Creating tasks still requires an explicit request, and importing the split
-still requires approval of the exact displayed bundle.
+After each interaction, zdev reports the result and relevant next actions. One
+message can explicitly order several interactions (for example, approving an
+exact bundle and asking to implement), in which case zdev imports the approved
+bundle and starts the next ready task if every gate passes. Discussion remains
+an optional checkpoint before task creation, creating tasks still needs an
+explicit request, and importing still requires approval of the exact displayed
+bundle.
 
 ## Implementation
 
 Run `zdev work-context <area> --format json` before dispatch. For open work,
-require matching nested status and goal projections and
-`branch_status.task_work.safe`; retain its HEAD and exact Git evidence. Report a
-stale-but-safe rebase advisory once and continue without asking for rebase
-consent. Stop on an unsafe branch, anchor, ancestry, history, or Git-operation
-state. Use the managed rebase flow when the task needs newer base changes or
-reaches an integration boundary, then rerun work-context.
+require matching nested status and goal projections along with
+`branch_status.task_work.safe`, retaining `HEAD` and the exact Git evidence.
+Report a stale-but-safe rebase advisory once and continue without asking for
+rebase consent; stop on any unsafe branch, anchor, ancestry, history, or active
+Git operation. When the task needs newer base changes or reaches an integration
+boundary, run the managed rebase and collect fresh work-context.
 
-For trunk mode, use dynamically resolved `project.trunk`, require it to be
-checked out and safe, and skip freshness and rebase steps. Sharing trunk never
-grants ownership of another area or unrelated changes.
+In trunk mode, resolve `project.trunk` dynamically, require it to be checked
+out and safe, and skip freshness and rebase checks. Sharing trunk never grants
+ownership of another area's changes or unrelated edits.
 
 The implementation agent receives the brief, one task, and relevant repository
-context. It reads the brief first, then selectively loads task-relevant sources.
-It edits source and tests but does not change zdev state or commit.
+context. It reads the brief first, loads task-relevant files selectively, and
+edits source and tests without modifying `.zdev` or committing.
 
-Inspect the diff before verification. Unrelated changes remain outside the
-task.
+Inspect the diff before verification so unrelated changes stay out of the task.
 
-New task-only commits are expected and do not interrupt the selected task. The
-coordinator considers those tasks after it finishes the selected task and runs
-`zdev next` again. Review any intervening commit that changes an existing task,
-the brief, area metadata, lifecycle state, or source.
+New task-only commits are expected and do not interrupt the active task; the
+coordinator considers them after finishing the current task and running
+`zdev next` again. Any intervening commit that changes an existing task, the
+brief, area metadata, lifecycle state, or source code should be reviewed before
+continuing.
 
 ## Verification
 
-A fresh agent reads the brief first, then the task and its relevant sources. It
-performs separate Spec and Standards passes. The Spec pass checks every done
-condition, boundary, and area decision. The Standards pass checks repository
+A fresh agent reads the brief first, then the task and relevant sources, and
+runs separate Spec and Standards passes. The Spec pass checks every done
+condition, boundary, and area decision; the Standards pass checks repository
 conventions, maintainability, unrelated changes, and risks at touched
 interfaces. It runs the task's validation and returns either a pass on both
 axes or concrete, classified findings.
 
-Verification includes code review of design, naming, and readability against
-the shared coding guidelines. Passing tests alone does not establish acceptance.
-
-Independence comes from the fresh, read-only context, not from storing an
-execution transcript.
+Verification includes reviewing design, naming, and readability against the
+shared coding guidelines; passing tests alone is not enough for acceptance.
+Independence comes from the fresh, read-only context rather than from storing
+an execution transcript.
 
 ## Rework
 
-Required corrections have a location, consequence, and proportionate
-remedy; optional suggestions remain feedback and never block acceptance.
+Required corrections name a location, consequence, and proportionate remedy;
+optional suggestions stay feedback and never block acceptance.
 
-Use one full review, one correction pass, and one focused recheck. The recheck
-covers accepted corrections, affected contracts, and repair regressions while
-retaining conclusions for unchanged code. If required corrections remain, keep
-the task open and preserve the work. Report a blocker requiring an explicit user
-continuation decision. Recovery and goal/loop continuation retain this stage.
-The installed coding reference links the authoritative review procedure and
-conditionally loaded language and framework guidance.
+A task gets one full review, one correction pass, and one focused recheck
+covering the accepted corrections, affected contracts, and repair regressions
+while keeping conclusions for unchanged code. If required corrections remain
+after that recheck, keep the task open, preserve the work, and report a blocker
+requiring a user continuation decision. Recovery and goal/loop continuation
+preserve this stage. The installed coding reference links the full review
+procedure and conditionally loaded language and framework guidance.
 
 ## Completion and commit
 
-Collect fresh work-context again before completion. `zdev task done` permits a
-stale-but-safe relationship with one advisory, and refuses unsafe branch,
-anchor, ancestry, history, or Git-operation state.
+Collect fresh work-context again before completion. `zdev task done` allows a
+stale-but-safe link with one advisory and blocks unsafe branch, anchor,
+ancestry, history, or Git-operation states.
 
-After a pass, run `zdev task done`; it updates the task file and regenerates
-`TASKS.md`. Stage the intended source and area files, then run `zdev commit`. With
-project and pull-request records, the commit command adds a stable
-`Zdev-Change-Id` trailer; personal and shadow records leave the commit message
-unchanged.
+After a pass, `zdev task done` updates the task file and regenerates
+`TASKS.md`. Stage the intended source and area files, then run `zdev commit`.
+Under `project` and `pull-request` records, `zdev commit` adds a stable
+`Zdev-Change-Id` trailer; `personal` and `shadow` records leave the main commit
+message unchanged.
 
-Task completion records a short result and validation summary. It does not
-copy the prompt, response, diff, commit hash, or agent tree into another store.
+Completion records only a short result and validation summary rather than
+copying prompts, transcripts, diffs, commit hashes, or agent trees into another
+store.
 
-An active authorized task may need a routine technical clarification after
-implementation begins. Coordination may edit the active task or brief when a
-necessary helper or path conflicts only with a planner-written restriction. It
-checks the agreed outcome, explicit constraints, compatibility promises,
-original Git baseline, and ownership; explains the adjustment; captures fresh
-work-context; and resumes the same task. Verification uses the updated records
-and the original baseline, and completion includes the clarified records in the
-scoped commit. Pending reviewed bundles still require exact renewed approval
-after revision.
+If an active authorized task hits an incidental planner-written restriction
+(for example, needing a different helper or file to achieve the agreed
+outcome), the coordinator may update the active task or brief after checking
+the agreed outcome, explicit user constraints, compatibility promises, original
+Git baseline, and ownership. It explains the adjustment, captures fresh
+work-context, and resumes the task; verification runs against the updated
+records and original baseline, and completion commits those clarified records
+with the task. Pending reviewed task bundles still require exact renewed
+approval after any edit.
 
 ## Recovery
 
-To resume interrupted work, inspect the task, checkout, and Git history:
+To resume interrupted work, inspect the task, working tree, and Git history:
 
-- the task says whether work is open or done;
-- the working tree contains unfinished edits;
-- Git contains committed work;
+- the task file shows whether work is open or done;
+- the working tree holds any unfinished edits;
+- Git holds committed work;
 - `zdev status` reports branch, effective-base, anchor, and finalization state;
   and
-- the stable change ID finds a logical change after a rebase.
+- the stable change ID locates a logical change across rebases.
 
 If Git has a rebase in progress, use `zdev area rebase <area> --continue` or
-`--abort`. Otherwise rerun `zdev area rebase <area>` to finalize a manually
-completed rebase. Refresh a stale-but-safe link when work needs current base
-changes or approaches integration; ordinary task work can resume without it.
-There is no separate zdev execution record to recover.
+`--abort`; otherwise rerun `zdev area rebase <area>` to finalize a manually
+completed rebase. Rebase a stale-but-safe link when you need newer base changes
+or are preparing to integrate (ordinary task work can resume without it). There
+is no separate zdev execution log to recover.
 
 ## One local hypothesis
 
-For a recorded ready hypothesis, configure named `correctness_commands` alongside
-the evaluator and commit the area records. Use `zdev research experiment <area>
-<task> begin --path <code-file>` before editing, then `evaluate` to run commands
-and record samples and invocation costs. A starting revision may precede HEAD
-when intervening commits contain only development records.
+For a ready hypothesis task, configure named `correctness_commands` alongside
+the evaluator and commit the area records. Run
+`zdev research experiment <area> <task> begin --path <code-file>` before
+editing, then `evaluate` to run the commands and record samples and invocation
+costs. The starting revision may precede `HEAD` when intervening commits touch
+only development records.
 
-`finalize --decision keep --lesson <lesson> --verification <verifier.json>` requires
-a fresh independent verifier bound to the reported candidate snapshot. It commits
-accepted code and advances the area baseline. `finalize --decision discard --lesson
-<lesson>` retains the candidate reference, restores owned code and commits the
-measured result. Exhausted attempts can finish as `failed-to-run` or `inconclusive`.
-Unrelated staged, unstaged and untracked files remain preserved.
+`finalize --decision keep --lesson <lesson> --verification <verifier.json>`
+requires a fresh independent verifier bound to the reported candidate snapshot,
+then commits accepted code and advances the area baseline.
+`finalize --decision discard --lesson <lesson>` keeps the candidate reference,
+restores owned code, and commits the measured result. Exhausted attempts can
+finish as `failed-to-run` or `inconclusive`. Unrelated staged, unstaged, and
+untracked files stay untouched.
 
-Read the [experiment contract](../skills/zdev/references/task-format.md#complete-one-local-experiment)
-for the verifier envelope and retained-code prerequisite. After interruption,
-`inspect` shows the checkpoint and `recover` resumes pending steps without
-repeating recorded measurements, completion or a successful commit. Unresolved
-measurements remain open; recovery does not launch them again.
-
+See the [experiment contract](../skills/zdev/references/task-format.md#complete-one-local-experiment)
+for the verifier envelope and retained-code rules. After an interruption,
+`inspect` shows the checkpoint and `recover` finishes pending steps without
+re-running recorded measurements, completion, or an already-succeeded commit
+(unresolved measurements remain open and are not relaunched automatically).
 
 For isolated hypotheses, start an authorized run with separate worker and
-measurement limits. Create a source branch/worktree from admitted HEAD, then use
-`research experiment <area> <task> admit --source <root> --path <file>`. Its context
-records the authoritative paths and required measurements. Source workers edit
-and validate only there. The coordinator confirms stop with `return
---worker-stopped`, measures with `evaluate`, and applies current measured Git
-transport with `integrate`. A fresh independent verifier checks the destination
-snapshot before keep.
+measurement budgets, create a source branch and worktree from admitted `HEAD`,
+and run `zdev research experiment <area> <task> admit --source <root> --path <file>`.
+Its context records authoritative paths and required measurements; source
+workers edit and validate only inside the source tree. The coordinator confirms
+worker stop with `return --worker-stopped`, measures with `evaluate`, and
+applies measured Git transport with `integrate`. A fresh independent verifier
+checks the destination snapshot before `keep`.
 
-If another candidate or supporting task changes accepted code, reconcile the
-stopped source and measure again against the new baseline. Changed evaluator or
-workload conditions pause candidates until an actual counted run rebaseline.
-Rejected isolated candidates retain their code, observations and lessons while
-leaving current accepted destination code in place. Recover pending effects before
-new dispatch; unknown workers/processes retain capacity, and the binary never
-removes their worktrees. The installed task-format reference defines this common
-candidate contract for the coding harnesses.
+If another candidate or supporting task updates accepted code, reconcile the
+stopped source and remeasure against the new baseline. Changed evaluator or
+workload settings pause candidates until a counted rebaseline completes.
+Rejected isolated candidates retain their code, observations, and lessons while
+leaving accepted destination code intact. Recover pending effects before new
+dispatch: workers or processes with unknown state retain their capacity slots,
+and the binary never deletes their worktrees. The installed task-format
+reference defines this candidate contract across harnesses.

@@ -1,12 +1,12 @@
 # Area lifecycle and task-queue state
 
-An area objective and its task queue answer different questions. The area is
-`open` until someone explicitly closes it. The queue is `empty`, `ready`, `blocked`,
-or `exhausted`. Finishing the current
-task bundle therefore exhausts the queue but does not close the objective.
+An area's objective and its task queue answer different questions. The area
+stays `open` until someone explicitly closes it, whereas its queue is `empty`,
+`ready`, `blocked`, or `exhausted`. Finishing the current task bundle exhausts
+the queue without closing the objective.
 
-Area lifecycle is separate from task status and Git operations. Task status
-is `open` or `done`; slice progress is derived from tasks.
+Area lifecycle is also separate from task status (`open` or `done`) and Git
+operations, and slice progress is always derived from tasks.
 
 ## Durable record
 
@@ -17,31 +17,31 @@ lifecycle = "open"
 ```
 
 The only valid values are `open` and `closed`. `zdev area create` writes
-`lifecycle = "open"`. A record without the field reads as `open`, so every
-existing area remains usable without migration. The next successful close or
-reopen writes the field. Unknown values and unknown fields remain validation
-errors.
+`lifecycle = "open"`. Older `area.toml` files that omit the field read as
+`open` without migration, and the next close or reopen writes the field
+explicitly. Unknown values or unknown fields fail validation.
 
-The common area validator enforces `closed => no open tasks`. `zdev check`,
-status, goal, and selection all use that validator, so a hand-edited closed
-record with open tasks fails rather than hiding or selecting the tasks.
+The shared area validator enforces `closed => no open tasks`. Because
+`zdev check`, `status`, `goal`, and task selection all run that validator, a
+hand-edited closed record with open tasks fails rather than hiding or selecting
+those tasks.
 
-`lifecycle` is the field name in TOML and JSON. Human output labels it
-`Lifecycle`. Queue projections use the JSON field `queue` and the human label
-`Queue`, with these exact values:
+In TOML and JSON, the field name is `lifecycle` (labeled `Lifecycle` in human
+output). Queue projections use the JSON field `queue` and the human label
+`Queue`, with four values:
 
 - `empty`: the area has no task records;
-- `ready`: at least one open task is ready; blocked tasks may also exist;
-- `blocked`: open tasks exist but none is ready;
+- `ready`: at least one open task is ready (blocked tasks may also exist);
+- `blocked`: open tasks exist, but none is ready;
 - `exhausted`: at least one task exists and every task is done.
 
-Dependency validation rejects missing blockers and cycles, so within one area
-every chain of open tasks reaches a ready task. The queue is `blocked` only
-when every open task waits, directly or through other open tasks, on a task in
-another area that is not done in the current checkout. zdev lists each wait as
-`<task> blocked by <id> (<area>: <status>)`, and JSON adds `cross_area_waits`,
-an array of `{task, blocker}` objects, omitted when empty. Each task object
-that has such a blocker also carries `cross_area_blockers`.
+Dependency validation rejects missing blockers and cycles, so within a single
+area every chain of open tasks reaches a ready task. A queue becomes `blocked`
+only when every open task waits, directly or transitively, on a task in another
+area that is not done in the current checkout. Zdev lists each wait as
+`<task> blocked by <id> (<area>: <status>)`, and JSON includes
+`cross_area_waits`, an array of `{task, blocker}` objects omitted when empty.
+Each task object with such a blocker also carries `cross_area_blockers`.
 
 ## State matrix
 
@@ -50,70 +50,67 @@ that has such a blocker also carries `cross_area_blockers`.
 | `open` | Valid. The objective remains open for a first bundle. | Valid. Selection may return the first ready task. | Valid. Every open task waits on another area; selection returns no task and lists the waits. | Valid. The objective remains open for another reviewed bundle or an explicit close. |
 | `closed` | Valid. Explicitly closing an empty objective is allowed. | Invalid record combination; close and task creation prevent it, and validation rejects it. | Invalid record combination; close prevents it, and validation rejects it. | Valid. The objective is explicitly closed. |
 
-Task counts never change `lifecycle`. A closed area must have no open tasks.
-Closing an empty area records an explicit decision that the objective needs no
-queued implementation; it does not create an abandoned task or a third
-lifecycle value.
+Task counts never change `lifecycle`. Closing an empty area records an explicit
+decision that the objective needs no queued implementation, rather than
+creating an abandoned task or a third lifecycle state.
 
 ## Commands and mutation gates
 
-The public grammar is exactly:
+The public commands are:
 
 ```text
 zdev area close <area>
 zdev area reopen <area>
 ```
 
-There are no flags, reason fields, summaries, or implicit task changes. Both
-commands acquire the zdev state lock, validate the project relationships and
-the target area's brief, slices, tasks, and generated index, and require
+Neither command takes flags, reason fields, or summaries, and neither modifies
+tasks. Both acquire the zdev state lock, validate project relationships along
+with the target area's brief, slices, tasks, and generated index, and require
 `branch_status.task_work.safe = true`. A stale-but-safe link is allowed and
-returns the existing rebase advisory. A wrong branch, detached HEAD, active Git
+returns its rebase advisory. A wrong branch, detached HEAD, active Git
 operation, missing branch or anchor, invalid ancestry, or nonlinear child
-history blocks the mutation. Ordinary staged, unstaged, or untracked files do
-not block it. The command atomically replaces only the target `area.toml`.
+history blocks the mutation; ordinary staged, unstaged, or untracked files do
+not. On change, the command atomically rewrites only the target `area.toml`.
 
-`area close` accepts `empty` and `exhausted` queues. It rejects every open task,
-whether ready or blocked, before writing:
+`area close` accepts `empty` and `exhausted` queues and rejects any open task
+(ready or blocked) before writing:
 
 ```text
 Cannot close area <area>: <count> tasks are open. Complete them or keep the area open
 ```
 
-When open tasks in the area block tasks in other areas, the refusal also lists
-each pair:
+When open tasks in the area block tasks in other areas, the refusal lists each
+pair:
 
 ```text
 Cannot close area <area>: <count> tasks are open. Complete them or keep the area open. Open tasks block other areas:
   <task> blocks <dependent> (<dependent-area>)
 ```
 
-`area close` has no override flag. It succeeds only once every open task in
-the area is done. The listed pairs show which tasks in other areas still wait
-on this area.
+There is no override flag; `area close` succeeds only once every open task in
+the area is done.
 
-On a change, human output is `Closed area <area>`. Its JSON contains
+On a state change, human output is `Closed area <area>`. JSON contains
 `schema_version: 1`, `status: "closed"`, `area`, `lifecycle: "closed"`, the
-complete `branch_status`, and `advisory` (a string or `null`). Closing an already
-closed area succeeds without writing: human output is
-`Area <area> is already closed`, and JSON changes only `status` to `"unchanged"`.
+complete `branch_status`, and `advisory` (a string or `null`). Closing an
+already closed area succeeds without writing: human output is
+`Area <area> is already closed`, and JSON sets `status` to `"unchanged"`.
 
-`area reopen` changes only the lifecycle. It does not reopen tasks. On a
-change, human output is `Reopened area <area>` and the same JSON shape uses
-`status: "open"` and `lifecycle: "open"`. Reopening an open area succeeds
-without writing: human output is `Area <area> is already open`, and JSON uses
-`status: "unchanged"`. A stale advisory follows the human status on a new line
-and appears once in JSON.
+`area reopen` changes only the area lifecycle without reopening tasks. On a
+change, human output is `Reopened area <area>` and JSON uses `status: "open"`
+and `lifecycle: "open"`. Reopening an already open area succeeds without
+writing, printing `Area <area> is already open` and setting JSON `status` to
+`"unchanged"`. Any stale advisory follows the human status on a new line and
+appears once in JSON.
 
 ## Read and selection vocabulary
 
-Successful read output always reports lifecycle and queue separately. Existing
-task, count, slice, branch-status, advisory, and path objects keep their current
-shapes.
+Successful read output always reports lifecycle and queue separately alongside
+the task, count, slice, branch-status, advisory, and path objects.
 
 ### `zdev goal <area>`
 
-The human header is exactly:
+The human header has this exact layout:
 
 ```text
 Area: <tag> — <title>
@@ -124,7 +121,7 @@ Objective:
 Counts: <total> total; <open> open; <ready> ready; <blocked> blocked; <done> done
 ```
 
-Ready output then keeps the current task, slice, done-when, validation, and
+When ready, output continues with the task, slice, done-when, validation, and
 native-goal sections. The four no-work messages are:
 
 ```text
@@ -135,29 +132,30 @@ The open area's task queue is exhausted. Add approved work, reopen a task, or cl
 The area is closed. Reopen it before adding or selecting work.
 ```
 
-They correspond to open/empty, open/blocked, open/exhausted, and either closed
-queue. Closed
-output still reports whether its queue is `empty` or `exhausted` in the header.
-Every human result ends with one newline.
+They correspond to `open`/`empty`, `open`/`blocked`, `open`/`exhausted`, and
+either `closed` queue. Closed output still reports whether its queue is `empty`
+or `exhausted` in the header, and every human result ends with one newline.
 
-Goal JSON removes the ambiguous top-level `state` field. In deterministic key
-order it contains `schema_version`, `area`, `lifecycle`, `queue`, `counts`, and
-`task`; `native_goal` follows `task` only for `ready`. The `area` object keeps
-`tag`, `title`, `objective`, and `path`. `task` is exactly `null` for empty,
-blocked, exhausted, and closed projections, and `native_goal` is omitted for
-all four. A blocked projection adds `cross_area_waits`.
-Thus neither `complete` nor a done count claims that the area objective closed.
+Goal JSON reports lifecycle and queue separately instead of collapsing them
+into one status field. In deterministic key order, it contains `schema_version`,
+`area`, `lifecycle`, `queue`, `counts`, and `task`, with `native_goal`
+following `task` only for `ready`. The `area` object contains `tag`, `title`,
+`objective`, and `path`. For `empty`, `blocked`, `exhausted`, and `closed`
+projections, `task` is `null` and `native_goal` is omitted; a `blocked`
+projection adds `cross_area_waits`. Neither `complete` nor a done count implies
+that the area objective is closed.
 
 ### `zdev next <area>`
 
-Area-specific next JSON replaces `status` with the two fields `lifecycle` and
-`queue`. Ready and open no-work output retain the existing `branch_status` and
-`advisory` fields. Ready output uses `open` and `ready`. Open no-work output
-uses `open` with `empty` or `exhausted`. Closed output uses `closed` with its
-actual queue and contains exactly `schema_version`, `area`, `lifecycle`,
-`queue`, and `task`; `task` is `null`, and `branch_status` and `advisory` are
-omitted.
-Ready human output prefixes the existing task text with these exact lines:
+Area-specific next JSON reports `lifecycle` and `queue` separately. Ready and
+open no-work results include `branch_status` and `advisory`, pairing `open`
+with `ready`, `empty`, `blocked`, or `exhausted`. Closed results pair `closed`
+with the actual queue and contain exactly `schema_version`, `area`,
+`lifecycle`, `queue`, and `task` (`null`), omitting `branch_status` and
+`advisory`.
+
+Ready human output prefixes the task text with these lines, followed by one
+blank line:
 
 ```text
 Area: <area>
@@ -165,9 +163,7 @@ Lifecycle: open
 Queue: ready
 ```
 
-One blank line separates this header from the existing task text.
-
-The exact no-work human messages are:
+The four no-work human messages are:
 
 ```text
 No tasks are recorded in open area <area>. Add approved tasks or run `zdev area close <area>`
@@ -177,67 +173,64 @@ The task queue is exhausted in open area <area>. Add approved tasks, reopen a ta
 Area <area> is closed. Run `zdev area reopen <area>` before adding or selecting work
 ```
 
-An open area still passes the existing task-work branch gate before selection,
-including an empty or exhausted result. For a closed area, next loads and
+An open area must pass the task-work branch gate before selection, even when
+the queue is empty or exhausted. For a closed area, `zdev next` loads and
 validates project and area metadata, relationships, the brief, slices, task
 records, and the generated index, then returns the closed result before any Git
 or task-work branch check. Observing closure therefore requires neither
-`task_work.safe` nor `task_work.structurally_safe`, and works on another branch,
-detached HEAD, or during an unrelated Git operation. This read rule does not
-weaken mutation gates: `zdev area reopen <area>` still requires
-`task_work.safe`, so an off-branch caller must switch to the recorded area
-branch first. Invalid records or task graphs fail before projection.
+`task_work.safe` nor `task_work.structurally_safe`, and works on another
+branch, on detached HEAD, or during an unrelated Git operation. Mutation gates
+stay intact: `zdev area reopen <area>` still requires `task_work.safe`, so an
+off-branch caller must switch to the area's branch first. Invalid records or
+task graphs fail before projection.
 
-When `<area>` is omitted, an explicit project default still selects that area,
-including a closed default, and returns its area-specific result. Without a
-default, inference considers only open areas. One open area is selected even
-when its queue is empty or exhausted; multiple open areas still require an
-explicit area. If none is open, inference fails with
+When `<area>` is omitted, an explicit project default selects that area even if
+it is closed, returning its area-specific result. Without a default, inference
+considers only open areas: one open area is selected even when empty or
+exhausted, while multiple open areas require naming one explicitly. If no area
+is open, inference fails with
 `No area is open. Run \`zdev area reopen <area>\` before selecting work`.
 
 ### `zdev next --any`
 
-Project-wide JSON uses `selection: "ready"`, `"none"`, or `"unsafe"` instead
-of `status: "complete"`. A ready result includes the selected open area's
-`lifecycle: "open"` and `queue: "ready"`. Every result includes
-`closed_areas`, exactly a tag-sorted JSON array of area-tag strings. It is `[]`
-when no area is closed and, for example, `["alpha", "zeta"]` when those areas
-are closed. It never contains objects, branches, or diagnostics. Closed areas
-are excluded before branch diagnostics, candidate ranking, and
-unsafe-open-work calculation.
+Project-wide JSON reports `selection` as `"ready"`, `"none"`, or `"unsafe"`. A
+ready result includes the selected open area's `lifecycle: "open"` and
+`queue: "ready"`. Every result includes `closed_areas`, a tag-sorted JSON array
+of area-tag strings (for example `[]` or `["alpha", "zeta"]`, never objects,
+branches, or diagnostics). Closed areas are excluded before branch diagnostics,
+candidate ranking, and unsafe-open-work checks.
 
-A ready human result prefixes the existing task, area, branch, and skipped-area
-text with `Selection: ready` and one blank line. A `none` result includes
-`reason` in JSON: `"no-ready-open-area"` when open areas exist and
-`"no-open-area"` when every area is closed. `reason` is omitted from ready and
-unsafe results.
+A ready human result prefixes the task, area, branch, and skipped-area text
+with `Selection: ready` and one blank line. A `none` result adds `reason` in
+JSON: `"no-ready-open-area"` when open areas exist and `"no-open-area"` when
+every area is closed (`reason` is omitted for `ready` and `unsafe`).
 
-When there are open areas but none has ready work, the successful result uses
+When open areas exist but none has ready work, the result uses
 `selection: "none"`, `task: null`, and:
 
 ```text
 No open area has ready work. Open task queues are empty or exhausted
 ```
 
-When every area is closed, it instead prints:
+When every area is closed, it prints:
 
 ```text
 No area is open. Run `zdev area reopen <area>` before selecting work
 ```
 
-Structurally unsafe open work keeps `selection: "unsafe"`, the existing
-`skipped` evidence, and the existing `No safe task is ready` human wording.
-This is distinct from queue exhaustion. A ready area still wins even when
-other open areas are unsafe or exhausted.
+Structurally unsafe open work returns `selection: "unsafe"`, the `skipped`
+diagnostics, and the `No safe task is ready` human message, keeping unsafe
+states distinct from queue exhaustion. A ready area still wins even if other
+open areas are unsafe or exhausted.
 
-For every human result with a nonempty `closed_areas`, append one final line:
+Whenever `closed_areas` is nonempty, human output appends one final line:
 
 ```text
 Excluded closed areas: <comma-separated tags in tag order>
 ```
 
-Omit the line when `closed_areas` is empty. Thus an all-closed example is
-exactly:
+That line is omitted when `closed_areas` is empty. An all-closed result looks
+like:
 
 ```text
 No area is open. Run `zdev area reopen <area>` before selecting work
@@ -246,8 +239,8 @@ Excluded closed areas: alpha, zeta
 
 ### `zdev status [<area>]`
 
-Selected-area human output begins with these exact lines before slice and
-branch diagnostics:
+Selected-area human output starts with these lines before slice and branch
+diagnostics:
 
 ```text
 <title>
@@ -256,40 +249,39 @@ Queue: <empty|ready|blocked|exhausted>
 Counts: <total> total; <ready> ready; <blocked> blocked; <done> done
 ```
 
-Selected JSON keeps the current object and adds top-level `lifecycle` and
-`queue`; the embedded area metadata also contains `lifecycle`. Project-wide
-human output keeps the project header and lists each area as `<tag>:
-<open|closed>, <empty|ready|blocked|exhausted>; <branch> -> <relationship>
-[<diagnostics>]`. Each project-wide JSON area summary contains `tag`, `title`,
-`lifecycle`, `queue`, `total`, `ready`, `blocked`, `done`, and the existing
-`branch_status`. Status includes closed areas and diagnoses their branches
-normally.
+Selected JSON includes top-level `lifecycle` and `queue`, and the embedded area
+metadata carries `lifecycle` as well. Project-wide human output prints the
+project header and lists each area as
+`<tag>: <open|closed>, <empty|ready|blocked|exhausted>; <branch> -> <relationship> [<diagnostics>]`.
+Each project-wide JSON area summary contains `tag`, `title`, `lifecycle`,
+`queue`, `total`, `ready`, `blocked`, `done`, and `branch_status`. Status
+includes closed areas and diagnoses their branches normally.
 
 ## Other operations
 
-- `zdev tasks review` may review a bundle for a closed area. It replaces only
-  the untracked current review in Git administrative state; it does not change
-  `.zdev`, the worktree, index, refs, or lifecycle. `zdev tasks import`, with or
-  without `--commit`, rejects a closed area
-  before publication: `Cannot add tasks to closed area <area>. Run \`zdev area
-  reopen <area>\` first`. It never reopens the area implicitly.
+- `zdev tasks review` may review a bundle for a closed area because it updates
+  only the untracked current review in Git administrative state, leaving
+  `.zdev`, the worktree, index, refs, and lifecycle untouched. `zdev tasks
+  import` (with or without `--commit`) rejects a closed area before writing:
+  `Cannot add tasks to closed area <area>. Run \`zdev area reopen <area>\`
+  first`. It never reopens the area implicitly.
 - `zdev task reopen` rejects a closed area before changing the task:
   `Cannot reopen task <task> in closed area <area>. Run \`zdev area reopen
-  <area>\` first`. Task show and list remain available. Task completion cannot
-  occur in a valid closed area because closure requires every task to be done.
-- `general` remains an ordinary area. A standing general area normally stays
-  open across exhausted queues. It closes and reopens only through the same
-  explicit commands and gates.
+  <area>\` first`. Listing and showing tasks still work, and task completion
+  cannot happen in a valid closed area because every task is already done.
+- `general` is an ordinary area. A standing general area usually stays open
+  across exhausted queues, closing and reopening only through the standard
+  commands and gates.
 - Parent and child lifecycle values are independent. Closing a parent neither
-  closes its children nor removes its branch as their effective base. An open
-  child of a closed parent remains selectable when its existing branch link is
-  safe. Closing a child does not affect its parent. Parent assignment and
-  managed rebase continue to use records and branches, not lifecycle.
-- Slices gain no lifecycle and do not affect area closure.
-- After valid preflight evidence, the implement entrypoint may return a
-  successful no-work result for open/empty, open/exhausted, or closed and starts
-  no worker. Explicit verify always requires an open/ready goal matching its
-  requested task ID. For every no-work goal it starts no verifier and returns
-  `BLOCKER zdev-verify`, never a successful verification. A validated closed
-  goal is classified before status, Git, and task-work gates; open states retain
-  their complete status, goal, and Git-baseline evidence requirements.
+  closes its children nor stops its branch from acting as their effective base,
+  so an open child of a closed parent stays selectable while its branch link is
+  safe. Closing a child leaves its parent unchanged. Parent assignment and
+  managed rebases rely on records and branches rather than lifecycle.
+- Slices have no lifecycle and do not affect area closure.
+- After valid preflight evidence, the implement route returns a successful
+  no-work result for `open`/`empty`, `open`/`exhausted`, or `closed` without
+  starting a worker. Explicit verify always requires an `open`/`ready` goal
+  matching its requested task ID; for any no-work goal it starts no verifier
+  and returns `BLOCKER zdev-verify`. Validated closed goals are classified
+  before status, Git, and task-work checks, while open states run the full
+  status, goal, and Git-baseline gates.

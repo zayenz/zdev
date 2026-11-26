@@ -6,13 +6,13 @@ limit and report work. It also lets a task wait on a task in another area. This
 page lists each change and, where a setting exists, how to restore the 2.0
 behavior. The [changelog](../CHANGELOG.md) lists every change in the release.
 
-Existing 2.0 areas, briefs, tasks and worker configuration remain valid. The
-record schema stays at version 1; there is no record migration or
-reinitialization.
+Existing 2.0 areas, briefs, tasks, and worker configuration remain valid. The
+record schema stays at version 1, so no record migration or reinitialization is
+needed.
 
 ## Refresh the binary and integrations
 
-Install the 2.1 binary using your existing installation method. For Cargo:
+Install the 2.1 binary using your installation method. For Cargo:
 
 ```sh
 cargo install zdev --version 2.1.0 --locked
@@ -30,29 +30,29 @@ zdev skill install codex --scope project --guidance auto --force
 zdev skill check codex --scope project
 ```
 
-Replace `codex` with your harness. Preserve an existing custom `--to` destination
-and guidance selection. The new branching, T3 and research guidance, and the
-fix for packaged Claude loops that stopped after every committed task, reach
-the harness only through the refreshed integration. Update the Codex plugin through
-its normal installation path.
+Replace `codex` with your harness, and keep any custom `--to` destination and
+guidance selection. The updated branching, T3, and research guidance, along
+with the fix for packaged Claude loops that stopped after every committed task,
+reach the harness only through the refreshed integration. Update the Codex
+plugin through its normal installation path.
 
 ## Branches and worktrees only on request
 
 In 2.0, the harness implemented each task in an isolated worktree unless you
 had chosen a workspace. In 2.1, agents create new areas on the checked-out
-project trunk and implement single tasks in the current checkout. They create a
-branch or worktree only when you ask for one, or when the route needs one:
-parallel batches, rolling research and an assigned source worktree. Areas with
+project trunk and implement single tasks in the current checkout; they create a
+branch or worktree only when you ask for one, or when the route requires one
+(parallel batches, rolling research, and assigned source worktrees). Areas with
 pull-request records still get their own branch.
 
 `zdev area create` without `--branch` or `--trunk` now creates a trunk area when
-the configured trunk is checked out and the record policy allows trunk areas.
-On another branch it still binds the checked-out branch. The `zdev goal` native
-condition no longer says "Use worktrees by default"; it keeps the run's
-workspace choice and otherwise follows the same setting.
+the configured trunk is checked out and the record policy allows trunk areas;
+on another branch it still binds the checked-out branch. The `zdev goal` native
+condition no longer says "Use worktrees by default", keeping the run's
+workspace choice and otherwise following the same setting.
 
-To restore the 2.0 behavior, set `workspace.branching` to `isolated`, either for
-one repository or for every repository:
+To restore the 2.0 behavior, set `workspace.branching` to `isolated` for one
+repository or globally:
 
 ```sh
 zdev config set workspace.branching isolated
@@ -75,15 +75,15 @@ every role and never use `max` effort:
 | Verifier | `claude-opus-5 low` | `claude-opus-5-5 medium` |
 | Advanced implementer | `claude-opus-5 high` | `claude-opus-5-5 high` |
 
-The Claude `advanced` profile uses Opus 5.5 at high for standard implementation
-and verification, and at xhigh for advanced implementation and planning. The
-OpenCode, Pi and Oh My Pi verifiers default to `anthropic/claude-opus-5-5`.
-The coordination steps inside Claude's packaged workflows moved from Haiku to
-Opus 5.5 at low effort; no setting changes them. These defaults can change your
-model usage.
+The Claude `advanced` profile uses Opus 5.5 at `high` for standard
+implementation and verification, and at `xhigh` for advanced implementation and
+planning. The OpenCode, Pi, and Oh My Pi verifiers default to
+`anthropic/claude-opus-5-5`. The coordination steps inside Claude's packaged
+workflows moved from Haiku to Opus 5.5 at `low` effort; no setting changes
+them. These defaults can change your model usage.
 
-A saved worker choice still takes precedence over the built-in default. To
-keep a 2.0 model for a role, save it, for example:
+A saved worker choice still takes precedence over the built-in default. To keep
+a 2.0 model for a role, save it explicitly:
 
 ```sh
 zdev config set --global worker.claude.routine-implementer haiku low
@@ -97,25 +97,25 @@ order.
 
 ## The T3 route inside T3 Code
 
-In 2.0, zdev used T3 orchestration only when you asked for it. In 2.1, the Codex
-and Claude zdev skills use the T3 route by default whenever the session runs
-inside T3 Code, recognized by T3's orchestration instructions or its
-orchestration MCP server. Implementation, verification, plan-only work,
-audits, standalone review and goal/loop then dispatch every worker as a T3
-child task. A goal or loop runs in the main thread, which reports the selected
-task, each phase result and each commit. Sessions outside T3 Code are
+In 2.0, zdev used T3 orchestration only when you asked for it. In 2.1, the
+Codex and Claude zdev skills use the T3 route by default whenever the session
+runs inside T3 Code (recognized by T3's orchestration instructions or its
+orchestration MCP server). Implementation, verification, plan-only work,
+audits, standalone review, and goals or loops then dispatch every worker as a
+T3 child task. A goal or loop runs in the main thread, reporting the selected
+task, each phase result, and each commit. Sessions outside T3 Code are
 unchanged.
 
 To keep the harness's own subagents or Claude's packaged workflows inside T3
 Code, ask for native orchestration explicitly, for example "Use zdev with
-native orchestration to loop through area scheduling." The choice lasts for
-the whole run. If T3's orchestration tools are unreachable, the coordinator
-reports a blocker that names this opt-out instead of switching routes on its
-own. The T3 route does not support research runs; ask for native orchestration
-to run research inside T3 Code.
+native orchestration to loop through area scheduling." The choice lasts for the
+whole run. If T3's orchestration tools are unreachable, the coordinator reports
+a blocker naming this opt-out instead of switching routes on its own. The T3
+route does not support research runs; ask for native orchestration to run
+research inside T3 Code.
 
 Under T3 orchestration, verifier-role workers now default to Codex: task
-verification, standalone review, audit and task-bundle challenge run on the
+verification, standalone review, audit, and task-bundle challenge run on the
 single available Codex instance with the Codex verifier profile, even when the
 coordinator runs Claude Code. To keep verifiers on the coordinator's own
 provider, as in 2.0, or to prefer Claude Code, set `t3.verifier-harness`:
@@ -145,11 +145,11 @@ attempts unless you pass `--until-interrupted`. Run context now reports where
 each limit came from and counts measured experiments separately from all
 dispatches.
 
-`zdev research run <area> inspect` now returns a compact routine view whose size
-does not grow with recorded attempts, observations or tasks. A script that read
-the complete run from `inspect` should call `inspect --full` or `context`
-instead; both return the complete projection, as do the commands that change
-the run. See the [research CLI reference](cli/research.md).
+`zdev research run <area> inspect` now returns a compact routine view whose
+size does not grow with recorded attempts, observations, or tasks. A script
+that read the complete run from `inspect` should call `inspect --full` or
+`context` instead; both return the complete projection, as do the commands that
+mutate the run. See the [research CLI reference](cli/research.md).
 
 ## Blockers in other areas
 
@@ -159,9 +159,9 @@ project, such as `platform-009`. A task becomes ready only when each blocker is
 behave as before.
 
 When every open task in an area waits on a task in another area, the area's
-queue is the new value `blocked`, and JSON output lists each wait under
-`cross_area_waits`. Loops, goals and research runs stop there without starting
-a worker. Scripts that read `queue` should accept `blocked`.
+queue is `blocked`, and JSON output lists each wait under `cross_area_waits`.
+Loops, goals, and research runs stop there without starting a worker. Scripts
+that read `queue` should accept `blocked`.
 
 `zdev task reopen` refuses while a done task in another area depends on the
 task. When `zdev area close` refuses because tasks are open, it also lists the

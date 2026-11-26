@@ -1,13 +1,14 @@
 # Run measured research
 
-Use research when progress is measured by experiments, such as reducing parser
-runtime while preserving its output. A research area can contain ordinary
-supporting tasks and hypothesis tasks. Use [investigate](investigate.md) for
-a single question that does not need an ongoing experiment record.
+Use research when progress has to be judged by experiments, such as speeding up
+a parser without changing its output. A research area can combine ordinary
+supporting tasks with hypothesis tasks. For a single factual question that does
+not need an ongoing experiment record, use [investigate](investigate.md)
+instead.
 
 ## Examples
 
-With the area and research policy ready, paste into chat:
+Once the area and research policy are ready, start or resume a run in chat:
 
 ```text
 Use zdev to run serial research in area parsing within its brief
@@ -20,51 +21,50 @@ Use zdev to resume the existing research run in area parsing.
 
 ## Prepare the area
 
-A research run needs an open area with a brief and configured research policy.
-The policy names the metric, direction, evaluator, measured baseline,
-correctness checks, permitted changes, and attempt limits. For a `parsing`
-area, you could ask:
+A research run requires an open area with a brief and a configured research
+policy naming the metric, direction, evaluator, measured baseline, correctness
+checks, permitted changes, and attempt limits. To inspect what is recorded:
 
 ```text
 Use zdev to inspect the research settings for area parsing and explain which
 measurements and correctness checks a run will use.
 ```
 
-Inspecting or recording settings and hypothesis evidence does not run an
-evaluator. The [research guide](../research.md) explains setup and execution;
-the [research record contract](../../skills/zdev/references/task-format.md#research-settings-and-hypothesis-evidence)
-defines the required settings and evidence. Supplied samples must be real
-measurements.
+Inspecting or recording settings and hypothesis evidence never runs the
+evaluator; supplied baseline samples must come from real measurements. See the
+[research guide](../research.md) for setup and execution, and the
+[research record contract](../../skills/zdev/references/task-format.md#research-settings-and-hypothesis-evidence)
+for the required fields.
 
 ## Authorize a run
 
-With the brief and policy ready, explicitly authorize a run as shown above.
+With the brief and policy in place, authorize a run explicitly as shown above.
+Within that scope and budget, the coordinator proposes hypotheses and
+supporting tasks, builds candidates, runs measurements, and saves lessons from
+each attempt. Keeping an improving candidate requires both passing the
+measurement policy and passing independent acceptance review; rejected
+candidates restore their owned changes while keeping candidate refs and
+recorded lessons for later sessions.
 
-The agent can generate scoped hypotheses and supporting tasks, implement
-candidates, run configured measurements, and retain the resulting lessons.
-Keeping improving code requires both the measurement policy and an independent
-acceptance review. Rejected candidates are retained for inspection while their
-owned changes are restored; the completed hypothesis still records what was learned.
+The default allowance is 20 work attempts, which covers preparation,
+measurements, rework, and review (not 20 finished experiments). You can also
+set a time limit, command limit, or target value. Unlike an ordinary
+[loop](loop.md), a research run can propose more scoped work when its queue
+empties.
 
-Twenty work attempts is the default run allowance, not twenty completed
-experiments. Preparation, measurements, repair, and review consume attempts.
-You can also specify a time limit, command limit, or target. A run can generate
-more scoped work when its queue empties; an ordinary [loop](loop.md) stops there.
-
-The report names accepted changes and commits, experimental decisions,
-remaining allowance, and the stop reason. Reaching a budget ends new work; it
-does not establish that the area's optimization objective is achieved.
+The final report lists accepted commits, experimental verdicts, remaining
+allowance, and the stop reason. Hitting the budget ends the run without
+claiming the overall optimization goal is complete.
 
 ## Resume or run in parallel
 
-After an interruption, ask to resume the existing run.
+After an interruption, ask to resume the existing run. Recovery keeps the
+original limits and consumed allowance, and resolves any unfinished
+measurements before starting new work.
 
-Recovery retains the original run limits and consumed work, and checks pending
-measurements before launching anything else. With a supporting integration,
-you can explicitly request rolling parallel research with separate worker and
-measurement limits. Codex supports this route; check your installed harness
-integration before assuming the same continuation controls elsewhere.
-
-See the [research guide](../research.md) for run controls and the
-[local experiment lifecycle](../workflow.md#one-local-hypothesis) for a single
-hypothesis. Use [recover](recover.md) for interrupted ordinary work.
+Codex and Claude Code support both serial runs and explicit rolling parallel
+research runs with separate worker and measurement limits; check
+[research support](../research.md) for exact harness details and stop rules.
+See [one local hypothesis](../workflow.md#one-local-hypothesis) for the
+single-experiment lifecycle, and use [recover](recover.md) for interrupted
+ordinary tasks.

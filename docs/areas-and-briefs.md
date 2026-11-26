@@ -1,16 +1,17 @@
 # Areas and briefs
 
-An area keeps the work toward one objective together. It contains the agreed
-brief, the tasks, and the record of what happened. The objective can be a
-specific feature or a question whose answer will determine what to build.
+An area keeps everything belonging to one objective in one place: the agreed
+brief, the tasks, and the record of completed work. The objective can be a
+concrete feature or an open question whose answer will decide what to build.
 
-For example, "make query evaluation faster" is a reasonable starting point for
-an area. It is not yet a task. You still need to decide which queries matter,
-what must stay compatible, and how to tell whether a change helped.
+"Make query evaluation faster," for example, is a reasonable starting point for
+an area, even though it is not yet a task. Before writing code, you still need
+to decide which queries matter, what behavior must stay compatible, and how you
+will measure whether a change helped.
 
 ## Start with an objective
 
-In your coding-agent chat, ask:
+In your coding-agent chat, ask the agent to explore the objective:
 
 ```text
 Use zdev to explore an area named evaluation. We want query evaluation to
@@ -18,20 +19,19 @@ be faster, but do not yet know where the time goes. Preserve the language
 and query results. Help define the scope and useful evidence first.
 ```
 
-The agent inspects the project and works with you on the brief. It reads facts
-from the repository and asks about choices that need your judgment. It should
-not turn the first plausible approach into a commitment before those choices
-are settled.
+The agent inspects the codebase and drafts the brief with you, reading facts
+from the repository and asking about choices that need your judgment instead of
+locking in the first plausible design.
 
-The brief usually describes:
+A brief typically covers:
 
-- the result you want and what would count as success;
-- the boundaries, including behavior that must remain unchanged;
-- decisions already made and questions still open;
-- the testing and validation appropriate to this work.
+- the outcome you want and what counts as success;
+- the boundaries, including behavior that must stay unchanged;
+- decisions already settled alongside questions that remain open;
+- the testing and validation suited to the change.
 
-A useful brief gives the next agent enough context to make sound decisions.
-It need not predict every file or implementation detail.
+Give the next agent enough context to make sound decisions without trying to
+predict every file or implementation detail up front.
 
 ## What the area stores
 
@@ -45,43 +45,46 @@ The `evaluation` area lives under `.zdev/evaluation/`:
   tasks/
 ```
 
-`brief.md` holds the shared decisions. Individual files in `tasks/` describe
-the work; `TASKS.md` is a generated index. Area metadata records its branch
-relationship and lifecycle. Research work can also have settings and evidence,
-which the [research walkthrough](research-walkthrough.md) explains.
+Here `brief.md` holds the shared decisions, individual files under `tasks/`
+define the work, `TASKS.md` is generated from them, and `area.toml` records
+branch binding and lifecycle state. Research areas also store evaluation
+settings and experiment evidence, covered in the
+[research walkthrough](research-walkthrough.md).
 
-The record policy determines whether these files stay local to your clone or
-are committed for other people to read. The
-[setup guide](getting-started.md#make-a-small-repository) explains the choice.
-Source-code commits and the planning record's storage policy are separate.
+Whether these files stay local to your clone, travel in their own shadow
+repository, or get committed with the project depends on the repository's record
+policy (see [Make a small repository](getting-started.md#make-a-small-repository)
+and the [record-policy reference](user-guide.md#3-initialize-a-repository)).
+Source commits follow your usual Git workflow regardless of how `.zdev` is
+stored.
 
 ## Choose a useful boundary
 
-Keep related decisions in one area. A performance objective may include
-profiling, several experiments, and supporting changes to the benchmark. Those
-steps share the same compatibility and measurement rules.
+Keep decisions that share compatibility or measurement rules in one area. A
+performance objective often combines profiling, benchmark setup, and several
+experiments; keeping them together means every task sees the same constraints.
 
-Create another area when the objective or its boundaries are independent.
-Adding a new language feature should not quietly become part of an area that
-promises to preserve the language. A short note under `.zdev/_notes/` is enough
-for an idea you are not ready to explore.
+Start a separate area when an objective has independent boundaries. A new
+language feature does not belong inside an area whose brief promises to preserve
+the language as is. For ideas you are not ready to shape into an area yet, drop
+a note under `.zdev/_notes/`.
 
-An area normally belongs to a feature branch. Several areas can share a
-branch or use explicit trunk mode when that is the chosen workflow. The
-[branch reference](workflow.md#branch-orientation) covers the details; the
-important thing during a run is to use the checkout and branch reported by the
-agent.
+By default, an area created on the project trunk follows that trunk, so several
+areas can share it while keeping task ownership distinct. Creating an area on a
+feature branch (or using a `pull-request` record) binds it to that branch
+instead. See the [branch reference](workflow.md#branch-orientation) for the full
+rules; while working, follow the checkout and branch the agent reports.
 
 ## An area can outlive a task or conversation
 
-An area may begin with discussion, produce a few tasks, and continue after new
-evidence changes the plan. The brief should reflect the current decisions.
-Useful research that later work needs can be saved under `background/` and
-linked from the brief.
+An area often starts with discussion, produces a handful of tasks, and then
+evolves as new evidence comes in. Keep `brief.md` aligned with current
+decisions, and store reusable reference material under `background/` linked from
+the brief when later tasks need it.
 
-Completing all its tasks leaves the area open. Review whether the objective
-has actually been met before closing it. A finished experiment may establish
-that an approach does not work, leaving the wider objective unresolved.
+Finishing every task in the queue leaves the area open so you can judge whether
+the objective itself has been met. An experiment that rules out one optimization
+is a completed task, even when the wider performance goal is still open.
 
-Next, read [Tasks and completion](working-with-tasks.md) for how the objective
-becomes work an agent can finish and verify.
+Next, read [Tasks and completion](working-with-tasks.md) to see how an area
+brief turns into work an agent can implement and verify.

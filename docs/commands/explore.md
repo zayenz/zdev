@@ -1,12 +1,10 @@
 # Explore an objective
 
-Use explore when you can describe the desired result but still need to settle
-its scope, behavior, or testing. It creates or revises the area's `brief.md`.
-You can also say "shape" or "wayfind".
+Use explore (also triggered by "shape" or "wayfind") when you know the outcome
+you want but still need to pin down scope, behavior, or validation. It creates
+or revises the area's `brief.md`.
 
 ## Examples
-
-Paste either request into your coding-agent chat:
 
 ```text
 Use zdev to explore area greeting: add --name to hello.py so that
@@ -21,20 +19,19 @@ for names containing spaces and settle how an empty name should behave.
 
 ## What happens
 
-The agent reads the existing code and repository guidance, then asks about
-choices that affect the result. For this example, the behavior of an empty name
-may need a decision; the current default greeting can be read from the code.
+The agent reads the relevant code and project guidance, checks what it can from
+the repository itself (such as the current default greeting), and asks about
+choices that need your judgment (such as how an empty `--name` should behave).
 
-The resulting `.zdev/greeting/brief.md` records the observable outcome,
+The finished `.zdev/greeting/brief.md` records the observable outcome,
 boundaries, settled decisions, open questions, testing level, and validation.
-Testing may mean existing checks or a focused manual check when that is enough.
-Creating a test framework is not a prerequisite for a small script change.
+Validation matches the size of the change: existing checks or a focused manual
+run are fine when a small script does not warrant a new test framework.
 
-Exploration ends by checking and presenting the brief. You can then
-[discuss](discuss.md) an unresolved choice or [create tasks](tasks.md). If you
-already know you want both steps, say "explore greeting, then create tasks".
-Changes to project documentation outside `.zdev` need to be part of your
-request or a separately agreed edit.
+Exploration stops after checking and presenting the brief, leaving you to
+[discuss](discuss.md) any open trade-off or [create tasks](tasks.md). If you
+want both in one turn, ask to "explore greeting, then create tasks." Edits to
+project documentation outside `.zdev` require an explicit request.
 
-See [planning and task creation](../workflow.md#planning-and-task-creation)
-for the detailed workflow and [setup](setup.md) for the first area in a repository.
+See [planning and task creation](../workflow.md#planning-and-task-creation) for
+the full workflow and [setup](setup.md) for initializing a repository.

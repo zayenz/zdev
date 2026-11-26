@@ -1,21 +1,19 @@
 # Tasks and completion
 
-A task describes one piece of work that can be implemented, checked, and
-recorded on its own. The area brief supplies the shared context; the task says
-what this particular step must achieve.
+A task defines one unit of work that an agent can implement, verify, and commit
+on its own. The area brief supplies the shared context; each task pins down
+what that particular step has to deliver. (For a complete end-to-end example of
+ordinary development, see the [feature walkthrough](feature-walkthrough.md).)
 
-The [feature walkthrough](feature-walkthrough.md) follows ordinary development
-through discussion, task creation, implementation, review and verification,
-and commits.
-
-For the `evaluation` area, "make queries faster" is too broad for an ordinary
-implementation task. "Add a repeatable benchmark for the agreed query set" is
-a useful first step. It has an observable result even before you know which
-optimization to try.
+In our `evaluation` area, "make queries faster" is too open-ended to implement
+directly. "Add a repeatable benchmark for the agreed query set" makes a better
+first task because it has a concrete, checkable result before you even know
+which optimizations are worth trying.
 
 ## Turn the brief into tasks
 
-Once the outcome and testing choices are clear, ask your coding agent:
+Once the outcome and testing expectations are clear, ask the agent to draft a
+task bundle:
 
 ```text
 Use zdev to create tasks for evaluation from its brief. Start with the
@@ -23,12 +21,11 @@ benchmark and evidence we need before choosing optimizations. Show the
 proposed bundle before importing it.
 ```
 
-Each proposed task should explain its outcome, boundaries, completion
-conditions, and validation. Dependencies say which other tasks must finish
-first. Priority helps order work, while the `afk` setting records whether a
-task is suitable for unattended execution.
+Each task sets out its outcome, boundaries, done conditions, and validation.
+Dependencies specify which tasks must finish first, priority orders eligible
+work, and the `afk` flag marks whether a task is safe to run unattended.
 
-For example, an ordinary task might describe:
+In outline, that benchmark task might read:
 
 ```text
 Outcome: A repeatable benchmark for the agreed query set.
@@ -38,63 +35,66 @@ existing correctness checks still pass.
 Validation: Run that benchmark and the project's agreed correctness checks.
 ```
 
-This is an illustrative task outline, not an import bundle. Zdev's
-[task format](task-format.md) defines the stored fields.
+For the exact stored schema and JSON bundle format, see
+[task format](task-format.md).
 
-Review the proposed work before import, or explicitly delegate creation and
-import to the agent. Importing tasks records the plan. It starts implementation
-only when your request also authorizes that next step.
+You can inspect the rendered bundle before importing it, or tell the agent up
+front to create and import tasks without a confirmation turn. Either way,
+importing only records the plan; implementation starts when you ask for it.
 
 ## A ready task has satisfied dependencies
 
-Zdev selects from tasks whose dependencies are satisfied. A task can remain
-open while blocked by another task, a missing decision, or an unsafe branch
-state. Making it higher priority does not remove those prerequisites.
+Zdev only selects tasks whose dependencies are complete. A task stays blocked
+if it waits on another task, an unresolved design choice, or an unsafe branch
+state, regardless of its priority.
 
-Ask for one task when you want to inspect the result before continuing:
+To run a single task and inspect the result before moving on, ask:
 
 ```text
 Use zdev to implement the next task in evaluation. Stop after its
 verified commit.
 ```
 
-The coordinating agent selects work, checks the workspace, and delegates the
-implementation. A separate verifier checks the result against the task, the
-area brief, and repository guidance. After a pass, the coordinator records
-completion and commits the accepted changes. Required corrections get a
-correction pass and a focused recheck; unresolved corrections leave the task
-open for a continuation decision.
+The coordinator picks the ready task, checks workspace safety, and delegates
+implementation. A separate verifier then checks the result against the task,
+the area brief, and the repository's coding guidelines. If the verifier finds
+required corrections, the implementer gets one correction pass and a focused
+recheck; anything still unresolved leaves the task open for your decision. Once
+verification passes, the coordinator marks the task done and commits the
+accepted changes.
 
-The task's validation should match its risk. A documentation change can use
-existing checks. A change to evaluator behavior may need focused correctness
-coverage. A task does not automatically justify a new test framework.
+Keep validation proportionate to the change. A documentation edit can rely on
+existing checks, whereas changing evaluator semantics warrants focused
+correctness coverage—there is no need to introduce a new test framework for a
+small change.
 
 ## Ordinary tasks and hypotheses have different outcomes
 
-An ordinary task promises a result, such as a working benchmark or a fixed
-bug. A hypothesis asks whether an experimental change produces the predicted
-improvement under an agreed measurement policy.
+An ordinary task specifies a result to deliver, such as adding a benchmark or
+fixing a bug. A hypothesis tests whether a candidate change actually improves a
+metric under an agreed measurement policy.
 
-Both use task records, but hypotheses run through the separate research
-workflow. A rejected experiment can be complete: it answered the question,
-recorded the evidence, and restored its owned changes. That does not mean its
-candidate code was accepted or the area's objective was achieved. Interrupted
-experiments remain open until their state is recovered and resolved.
+Both are stored as task files, but hypotheses run through the separate research
+workflow. A rejected experiment still finishes as a completed task: it answered
+the question, recorded the evidence and lesson, and restored its code changes,
+without claiming that the area's broader performance objective is solved. An
+interrupted experiment stays open until it is recovered and resolved.
 
-Use an ordinary task when the result is specified. Use a hypothesis when the
-result needs to be learned by experiment. The
-[research walkthrough](research-walkthrough.md) shows how an area can contain
-both.
+Use an ordinary task when the desired behavior is known, and a hypothesis when
+you need an experiment to find out whether an idea works. The
+[research walkthrough](research-walkthrough.md) shows how both fit inside one
+area.
 
 ## Completion leaves a record
 
-Task inspection shows its outcome and validation. Accepted source changes
-have a commit. With a project or pull-request record, it carries a stable
-`Zdev-Change-Id`, which can still identify the logical change after a rebase;
-with a shadow record, the shadow commit carries the ID and names the source
-commit. The storage policy determines whether the task record itself is
-committed or remains local.
+Inspecting a completed task shows its summary and validation alongside the
+commit that landed the accepted code. Under a `project` or `pull-request`
+record, that commit carries a `Zdev-Change-Id` trailer so the logical change
+stays identifiable across rebases; under a `shadow` record, the shadow commit
+carries the ID and points to the main commit; under a `personal` record, main
+history stays untouched.
 
-A task can finish while the area still has unresolved questions. Before making
-the next task, use [discussion and research](discussion-and-research.md) to
-settle the choices that would materially change the work.
+Finishing a task often surfaces the next decision rather than finishing the
+area. When open questions remain, use
+[discussion and research](discussion-and-research.md) before drafting the next
+batch of tasks.

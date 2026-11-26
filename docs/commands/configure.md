@@ -1,12 +1,10 @@
 # Configure zdev
 
-Use configure to inspect or change project settings and worker preferences.
-Name the area and harness when changing an area profile, and name the setting
-when changing a project value.
+Use configure to inspect or update project settings and worker preferences.
+Name the area and harness when changing an area profile, or the setting key
+when updating a project value.
 
 ## Examples
-
-Paste either request into your coding-agent chat:
 
 ```text
 Use zdev to show the Codex execution profile for area greeting.
@@ -18,12 +16,12 @@ Use zdev to make greeting the default area for this project.
 
 ## What happens
 
-The agent performs the requested read or mutation and reports the resulting
-value. Configuration stops there; it does not start tasks or change their
-complexity. Worker preferences choose the agents used for tasks and reviews;
-they do not change the model running your coordinating conversation.
+The agent runs the read or update and reports the new value, without starting
+tasks or altering task complexity. Worker preferences control the subagents
+used for implementation and verification rather than the model running your
+coordinating chat session.
 
-These are also real shell commands:
+The same operations are available directly from the terminal:
 
 ```sh
 zdev config show
@@ -32,14 +30,15 @@ zdev config set project.default-area greeting
 zdev area profile greeting codex
 ```
 
-Project settings are local to the initialized repository. Worker preferences
-can also have global defaults and local overrides. Named profiles can be
-selected for an area, a run, or one role; the
-[worker profile guide](../worker-profiles.md#runtime-selection) explains precedence.
+Project settings belong to the initialized repository, while worker preferences
+support global defaults with repository-local overrides. Named profiles can be
+chosen for an area, a run, or an individual role (see
+[runtime selection](../worker-profiles.md#runtime-selection) for precedence).
 
-When a worker-setting change requires refreshing an installed integration,
-zdev reports the exact install command. That refresh is a separate action.
-Changing an area's profile mapping does not require a reinstall.
+Whenever a worker-setting change needs an integration refresh to take effect,
+zdev prints the exact `zdev skill install` command rather than overwriting
+installed files silently. Changing an area's profile mapping takes effect
+without reinstalling.
 
-See the [configuration reference](../config-command.md) for supported keys,
-scopes, and commands, or [setup](setup.md) to install an integration.
+See the [configuration reference](../config-command.md) for all keys, scopes,
+and commands, or [setup](setup.md) to install an integration.

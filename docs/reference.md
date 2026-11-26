@@ -1,18 +1,19 @@
 # Reference
 
 The [Working with zdev guide](areas-and-briefs.md) introduces areas, tasks,
-discussion, research, and orchestration before the command details.
-
-Use the [tutorial](getting-started.md) to try the ordinary workflow, or the
-[command guide](commands/index.md) to choose a request for your agent. These
-pages explain the underlying commands and records in more detail.
+discussion, research, and orchestration before you dive into command details.
+For a worked example, try the [tutorial](getting-started.md); to see how to ask
+your agent for specific actions, check the [command guide](commands/index.md).
+The pages listed here document the underlying commands, file formats, and
+coordination rules in detail.
 
 ## Terminal commands
 
 The [CLI reference](cli/index.md) has a page for each command, with invocation
-examples and options. The binary manages records and local Git operations. It does not launch an
-implementation just because you run `zdev next`. Planning and agent execution
-belong to the installed harness workflow.
+examples and options. The `zdev` binary manages planning records and local Git
+operations, while planning and agent execution stay in your coding harness (for
+example, `zdev next` only selects a ready task rather than launching an
+implementation).
 
 | Command | Purpose |
 | --- | --- |
@@ -44,8 +45,8 @@ zdev tasks --help
 zdev config --help
 ```
 
-Most inspection commands offer `--format json` for agent use. The
-[user guide](user-guide.md) has complete setup and task-import examples.
+Most inspection commands accept `--format json` for agent use. Complete setup
+and task-import examples are in the [user guide](user-guide.md).
 
 ## Tasks and workflow
 
@@ -71,7 +72,8 @@ Most inspection commands offer `--format json` for agent use. The
 - [Research and experiments](research.md) covers measured runs, budgets, and accepted or discarded candidates.
 - [Area reports](area-reports.md) describes reports of completed work.
 
+Upgrade notes for existing installations are in
 [Upgrade to 2.3](upgrading-to-2.3.md), [Upgrade to 2.2](upgrading-to-2.2.md),
-[Upgrade to 2.1](upgrading-to-2.1.md) and [Upgrade to 2.0](upgrading-to-2.0.md)
-are for existing installations. Contributor setup and release operations are in
-the Project section of the sidebar.
+[Upgrade to 2.1](upgrading-to-2.1.md), and [Upgrade to 2.0](upgrading-to-2.0.md).
+Contributor setup and release operations live in the Project section of the
+sidebar.

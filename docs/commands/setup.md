@@ -1,12 +1,10 @@
 # Set up zdev
 
-Use setup to initialize repository records or install and check the skill for
-your coding harness. The `zdev` binary must already be available; the
-[getting started guide](../getting-started.md) includes installation steps.
+Use setup to initialize a repository's `.zdev` record or install and check a
+harness skill. The `zdev` binary must already be installed (see
+[Your first zdev task](../getting-started.md)).
 
 ## Examples
-
-Paste either request into your coding-agent chat:
 
 ```text
 Use zdev to set up this repository for a future greeting area. Keep the work
@@ -20,30 +18,31 @@ if it is out of date.
 
 ## What happens
 
-Setup separates two choices. Record ownership determines where `.zdev` belongs.
-Integration scope determines where the agent's zdev skill is installed.
+Setup separates two decisions: the *record policy* (how `.zdev` is stored) and
+the *integration scope* (where the harness skill is installed).
 
 | Record policy | Use it when |
 | --- | --- |
-| `personal` | The record belongs to you and this clone; `/.zdev/` is added to `.git/info/exclude`. |
-| `project` | Briefs and tasks should be committed and shared with the project. |
+| `personal` | The record stays local to this clone, excluded via `.git/info/exclude`. |
+| `project` | Briefs and tasks should be committed and shared with the repository. |
 | `pull-request` | Reviewers should see the records on the feature branch, then remove them before squash merge. |
+| `shadow` | `.zdev` should be versioned in its own Git repository at `.zdev/.git` (optionally with a remote) while staying out of main history. |
 
-The agent reuses an existing record and checks requested integrations. A user
-integration can serve several repositories. A project integration is checked
-into one repository and needs a repository-guidance source. If a choice is
-still undecided, setup asks for it; an existing choice is reused.
+If `.zdev` already exists, setup reuses its policy; otherwise it asks for any
+undecided choice. A user-scoped integration works across repositories, whereas
+a project-scoped integration is checked into one repository and needs a
+repository-guidance source.
 
-The result reports the record policy and integration status. Setup alone does
-not create the `greeting` objective or start implementation. Ask to
-[explore greeting](explore.md) next, or include exploration in the setup request.
+Setup stops after reporting the record policy and integration status, without
+creating an area or starting implementation. Follow up with
+[explore](explore.md) or include exploration in the same request.
 
-For manual integration checks, these are shell commands:
+You can also install or check an integration directly from the terminal:
 
 ```sh
 zdev skill install codex
 zdev skill check codex --scope user
 ```
 
-See the [user guide](../user-guide.md#harness-notes) for supported harnesses and
-[configure](configure.md) for project and worker settings.
+See the [user guide](../user-guide.md#harness-notes) for supported harnesses
+and [configure](configure.md) for project and worker settings.

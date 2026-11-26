@@ -8,25 +8,15 @@ hero:
   tagline: Zdev records development work as briefs and tasks in your repository. Its agent workflows use that record to plan changes, implement tasks, and independently review and verify the results.
 ---
 
-The brief describes what to build and why. Tasks break that objective into
-work that can be implemented and checked. Decisions, dependencies, and results
-stay with the repository, so another agent or a later session can continue
-without reconstructing the plan from chat history.
+Coding agents are good at exploring a repository, editing code, and running checks within a single conversation. What tends to get lost between sessions is the durable state: what you agreed to build, which tasks depend on which, what has already been verified, and how each accepted change maps to Git history.
 
-The CLI manages this record. The installed skill gives your coding agent
-workflows for exploring an objective, creating tasks, and carrying out the
-approved work. You can ask for one task, a loop through an area, or compatible
-tasks in parallel.
+Zdev keeps that state in your repository. A brief records what you are building and why, and individual Markdown tasks break the objective into steps that can be implemented and checked on their own. Because the record lives on disk rather than in chat history, a later session or another agent can pick up the work without reconstructing the plan.
 
-You can run the terminal commands in these docs yourself or ask your agent to
-run them and explain the result. The agent uses the same CLI to manage records;
-its workflows also coordinate the development work.
+The `zdev` CLI manages the record. The installed skill gives your coding agent workflows for exploring an objective, splitting it into tasks, and carrying out the approved work—one task at a time, in a loop through an area, or across compatible tasks in parallel. You can run the terminal commands in these docs yourself, or ask your agent to run them and report the result; both use the same CLI.
 
 ## Start with one change
 
-An *area* groups work toward an objective. Its brief records what you agreed
-to build and the boundaries of the change. Individual Markdown tasks describe
-the work and how to check it, under `.zdev/` in your repository.
+An *area* groups work toward one objective under `.zdev/` in your repository. Its brief records what you agreed to build and the boundaries of the change, while each task lives in its own Markdown file with the acceptance checks it needs.
 
 In your coding-agent chat, you might start with:
 
@@ -35,43 +25,30 @@ Use zdev to explore adding --name NAME to hello.py.
 Keep the current greeting when no name is supplied.
 ```
 
-The agent helps turn the objective into a brief and a proposed task bundle.
-Once you approve the work, it can implement the tasks, run the agreed checks,
-and have a separate agent review the implementation and verify each result
-before committing it. The record shows what is finished and what remains.
+From there, the agent inspects the repository, drafts the brief, and proposes a task bundle for you to review. Once you approve the tasks, it can implement them, run the agreed checks, and have a separate agent review the code and verify the result before committing. At any point, the record shows what is finished and what remains.
 
-The [first-task tutorial](./guides/getting-started/) takes that example through
-installation, planning, approval, and a completed task.
+The [first-task tutorial](./guides/getting-started/) walks through that example from installation and planning through approval and a completed commit.
 
 ## Find your next step
 
-The [Working with zdev guide](./guides/areas-and-briefs/) explains areas,
-tasks, discussion, research, and longer runs. Follow
-[a feature from idea to commit](./guides/feature-walkthrough/) for ordinary
-development, or the [research walkthrough](./guides/research-walkthrough/)
-for an uncertain performance objective and a bounded sequence of experiments.
+The [Working with zdev guide](./guides/areas-and-briefs/) covers areas, tasks, discussion, research, and longer runs. Follow [a feature from idea to commit](./guides/feature-walkthrough/) for ordinary feature work, or the [research walkthrough](./guides/research-walkthrough/) when you have an open-ended performance objective and want a bounded sequence of measured experiments.
 
-- [Your first task](./guides/getting-started/) is a small worked tutorial, starting with an empty repository.
-- [Agent commands](./commands/) explains what you can ask the agent to do, with examples and stopping points.
-- [CLI reference](./cli/) documents terminal commands, with examples and options.
-- [Detailed reference](./guides/reference/) covers task format, branches, configuration, and harness support.
-- [Coding guidelines](./guides/coding-guidelines/) explains the shared expectations for planning, implementation, and review.
-- [Upgrade to 2.3](./guides/upgrading-to-2-3/) adds shadow records and keeps zdev out of the main history for personal records.
-- [Upgrade to 2.2](./guides/upgrading-to-2-2/) adds goals that cover several areas or every area.
-- [Upgrade to 2.1](./guides/upgrading-to-2-1/) lists the changed defaults and how to restore the 2.0 behavior.
-- [Upgrade to 2.0](./guides/upgrading-to-2/) explains how to refresh existing integrations and what changes in review.
+- [Your first task](./guides/getting-started/): a small worked tutorial starting from an empty repository.
+- [Agent commands](./commands/): what you can ask the agent to do in chat, with examples and stopping points.
+- [CLI reference](./cli/): terminal commands, options, and examples.
+- [Detailed reference](./guides/reference/): task format, branch handling, configuration, and harness support.
+- [Coding guidelines](./guides/coding-guidelines/): the shared expectations applied during planning, implementation, and review.
+- [Upgrade to 2.3](./guides/upgrading-to-2-3/): shadow records, keeping zdev out of main history for personal records, and pausing goals on blockers.
+- [Upgrade to 2.2](./guides/upgrading-to-2-2/): goals spanning several areas or every open area.
+- [Upgrade to 2.1](./guides/upgrading-to-2-1/): changed defaults and how to restore the 2.0 behavior.
+- [Upgrade to 2.0](./guides/upgrading-to-2/): refreshing existing integrations and changes to review.
 
 ## Where it runs
 
-The binary supports macOS and Linux on x86-64 and Arm64. Codex, Claude Code,
-OpenCode, Pi, Oh My Pi, and Google Antigravity have integrations. Delegation,
-parallel work, and continuation support vary by harness; check the
-[harness reference](./guides/user-guide/#harness-notes) before choosing a
-long-running workflow. Zdev does not provide its own model service.
+The binary runs on macOS and Linux (x86-64 and Arm64), with integrations for Codex, Claude Code, OpenCode, Pi, Oh My Pi, and Google Antigravity. Delegation, parallel execution, and loop continuation vary by harness, so check the [harness reference](./guides/user-guide/#harness-notes) before relying on a long-running workflow. Zdev uses your harness's existing model access and does not provide a model service of its own.
 
 ## Project
 
-Zdev is [MIT licensed](https://github.com/zayenz/zdev/blob/main/LICENSE).
-The [changelog](./changelog/) records releases and changes.
+Zdev is released under the [MIT license](https://github.com/zayenz/zdev/blob/main/LICENSE), and the [changelog](./changelog/) records each release.
 
-The [introductory post](https://zayenz.se/blog/post/zdev-1-0/) explains the motivation for zdev and shows an example conversation with a coding agent.
+For the background behind the tool and an example conversation with a coding agent, see the [introductory post](https://zayenz.se/blog/post/zdev-1-0/).

@@ -1,19 +1,20 @@
 # Agent commands
 
-Use these guides when you know what you want to do but are unsure what to ask
-the coding agent. Each guide opens with example requests you can paste into chat and
-explains where that interaction stops.
+Use these guides when you know what you want done and need the right request
+for your coding agent. Each page gives example chat prompts and explains where
+that interaction stops.
 
-Zdev has two interfaces. The installed skill interprets chat requests such as
-`Use zdev to implement the next task in greeting.` The `zdev` binary runs shell
-commands such as `zdev status greeting`. You can run those commands yourself or
-ask the agent to run them and explain the result. Agent workflows also coordinate
-planning, implementation, and review. For example, running `zdev goal greeting`
-prints work context; asking the agent to loop through greeting starts execution.
+Zdev exposes two interfaces: the installed skill responds to chat requests such
+as `Use zdev to implement the next task in greeting.`, while the `zdev` CLI
+runs terminal commands such as `zdev status greeting`. You can run CLI commands
+yourself or ask the agent to run them and summarize the output. Agent workflows
+go a step further and coordinate planning, implementation, and review—for
+example, `zdev goal greeting` only prints continuation context, whereas asking
+the agent to loop through `greeting` starts execution.
 
 ## Examples
 
-Paste requests like these into your coding-agent chat:
+Send requests like these in your coding-agent chat:
 
 ```text
 Use zdev to explore area greeting: add --name to hello.py so that
@@ -24,17 +25,19 @@ python3 hello.py --name Ada prints Hello, Ada! Keep the current default greeting
 Use zdev to implement the next task in greeting.
 ```
 
-For terminal invocations, use the [CLI reference](../cli/index.md).
+For terminal subcommands, see the [CLI reference](../cli/index.md).
 
 ## Start with a small objective
 
-The examples use an area named `greeting` to add `--name` to `hello.py`. An area
-keeps its objective, decisions, and tasks together under `.zdev/greeting/`.
-Start with [setup](setup.md) if this is your first repository.
+The examples across these pages use an area named `greeting` that adds `--name`
+to `hello.py`, storing its objective, decisions, and tasks under
+`.zdev/greeting/`. If you have not initialized a repository yet, start with
+[setup](setup.md).
 
-[Explore](explore.md) produces the brief. [Create tasks](tasks.md) turns the
-agreed brief into work you can review. [Implement](implement.md) completes and
-commits one task. You can stop after any of these steps and continue later.
+In a typical flow, [Explore](explore.md) drafts the brief,
+[Create tasks](tasks.md) splits the agreed brief into reviewable work, and
+[Implement](implement.md) completes and commits one task. You can stop after
+any step and resume in a later session.
 
 ## Pick the interaction
 
@@ -44,7 +47,7 @@ commits one task. You can stop after any of these steps and continue later.
 | Define the outcome and scope | [Explore](explore.md) | An area brief |
 | Challenge an existing brief | [Discuss](discuss.md) | Clearer decisions in the brief |
 | Find worthwhile changes | [Improve](improve.md) | Prioritized candidate work |
-| Review a change or code boundary | [Review](review.md) | Checked feedback; availability depends on the installed integration |
+| Review a change or code boundary | [Review](review.md) | Independently checked feedback |
 | Inspect a boundary for defects | [Audit](audit.md) | Independently checked findings |
 | Answer one uncertain question | [Investigate](investigate.md) | Evidence and a conclusion |
 | Split agreed work | [Create tasks](tasks.md) | A reviewed task bundle and imported tasks |
@@ -58,19 +61,20 @@ commits one task. You can stop after any of these steps and continue later.
 | Run measured experiments | [Research](research.md) | Measurements, decisions, and retained lessons |
 | Initialize or install | [Setup](setup.md) | A repository record and harness integration |
 
-Name the area in a request when several areas exist. Zdev asks when that choice
-is ambiguous. You can combine steps explicitly, for example:
+Name the area whenever a repository has more than one; zdev asks if the choice
+is ambiguous. You can also chain steps in one message when you want to waive an
+intermediate stop:
 
 ```text
 Use zdev to create and import tasks for greeting without asking me to approve
 the bundle, then implement the first task.
 ```
 
-That delegates bundle approval and authorizes one implementation. A request to
-create tasks alone stops after import. Read the [getting started guide](../getting-started.md)
-for a complete first run and the [workflow reference](../workflow.md) for Git
-handling, verification, and completion rules.
+That delegates bundle approval and authorizes one implementation, whereas
+asking to create tasks alone stops after import. For a full first run, follow
+[Your first zdev task](../getting-started.md); for Git rules, verification, and
+completion semantics, see the [workflow reference](../workflow.md).
 
-[Review and verification](../review-and-verification.md) explains the two scopes.
-Verification includes code review against the [coding guidelines](../coding-guidelines.md)
-as well as the task's required validation.
+See [Review and verification](../review-and-verification.md) for how standalone
+review differs from task verification; both check the
+[coding guidelines](../coding-guidelines.md) alongside behavior.

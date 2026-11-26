@@ -1,12 +1,10 @@
 # Investigate one question
 
-Use investigate when a concrete uncertainty prevents a good decision. The
-agent can research external facts, diagnose a symptom, or build a small
-throwaway prototype to answer it.
+Use investigate when one concrete uncertainty is blocking a decision. The agent
+can check external facts, reproduce and diagnose a bug, or build a throwaway
+prototype to answer it.
 
 ## Examples
-
-Paste either request into your coding-agent chat:
 
 ```text
 Use zdev to investigate whether hello.py can support --name "Ada Lovelace"
@@ -21,21 +19,22 @@ Reproduce the behavior and report the cause before proposing production changes.
 
 ## What happens
 
-The agent states the question, gathers evidence, and separates what it observed
-from what it inferred. A diagnosis reproduces the symptom and checks a proposed
-cause. A prototype stays separate from production work.
+The agent frames the question, gathers evidence, and keeps direct observations
+separate from inference. Diagnosis reproduces the symptom and tests the
+suspected cause; any prototype stays disposable and separate from production
+code.
 
-You receive the question, observations, conclusion, confidence, and limitations.
-When the answer settles a planning question in `greeting`, the agent updates
-the relevant part of its brief. A standalone investigation works without
-`.zdev` and creates no durable record unless you ask to save one.
+The report states the question, observations, conclusion, confidence, and
+limitations. When the answer resolves a planning question for an area, the
+agent updates that section of its brief. Standalone investigations work without
+`.zdev` and leave no durable files unless you ask to save them.
 
-Investigation stops at the answer. Production changes and task creation need
-their own request. To keep useful material for later, ask to save it as a
-[note](notes.md). An authorized investigation task can retain reusable sources
-under the area's `background/` directory and link them from the brief.
+Investigation stops at the answer; production edits and task creation need
+their own request. If the findings are worth keeping for later, save them as a
+[note](notes.md) or, during an authorized investigation task, under the area's
+`background/` directory linked from the brief.
 
-Use [improve](improve.md) for broad discovery or [research](research.md) for a
-measured sequence of optimization experiments. The
-[user guide](../user-guide.md#5-explore-and-discuss-the-objective) covers how
-investigation informs planning.
+Use [improve](improve.md) for a broad survey or [research](research.md) for
+repeated measured experiments. See
+[explore and discuss](../user-guide.md#5-explore-and-discuss-the-objective) for
+how investigation feeds into planning.

@@ -39,7 +39,7 @@ The method mapping uses these pinned source revisions:
   [`82d2921c52370f23f29086de81ccfb600939c037`](https://github.com/poteto/noodle/tree/82d2921c52370f23f29086de81ccfb600939c037/.agents/skills),
   including the canonical
   [`unslop`](https://github.com/poteto/noodle/blob/82d2921c52370f23f29086de81ccfb600939c037/.agents/skills/unslop/SKILL.md)
-  source already adapted into shared guidance.
+  source adapted into shared guidance.
 
 Changes to an adaptation require review against a pinned upstream revision.
 Repository instructions and approved area, slice, and task requirements still

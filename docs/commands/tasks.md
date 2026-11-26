@@ -1,12 +1,10 @@
 # Create tasks from the brief
 
-Use create tasks when an existing area's brief settles the desired behavior
-and testing. Each task should describe one useful result that can be checked
+Use create tasks once an area's brief settles the desired behavior and
+validation. Each task should cover one checkable result that can be verified
 and committed on its own.
 
 ## Examples
-
-Paste either request into your coding-agent chat:
 
 ```text
 Use zdev to create tasks for greeting from its brief. Keep the --name change
@@ -21,18 +19,20 @@ to approve the bundle. Stop after import; do not implement them.
 
 ## What happens
 
-The agent reads the brief and relevant code, drafts the tasks, and checks the
-split. For non-trivial work, another agent challenges the draft. You then see
-the exact bundle proposed for import, including outcomes, boundaries,
-dependencies, done conditions, and validation.
+The agent reads the brief and relevant code, drafts the split, and (for
+non-trivial work) has a second agent challenge the draft. It then shows you the
+exact bundle proposed for import: outcomes, boundaries, dependencies, done
+conditions, and validation.
 
-After approval, zdev allocates IDs such as `greeting-001`, writes the individual
-task files, and regenerates `.zdev/greeting/TASKS.md`. The report lists the IDs
-and tasks that are ready to start. With project or pull-request records, the
-normal import also commits the planning records; personal records remain local.
+Once approved, zdev allocates IDs such as `greeting-001`, writes the task
+files, regenerates `.zdev/greeting/TASKS.md`, and lists which tasks are ready
+to start. Under `project`, `pull-request`, or `shadow` records, import commits
+the planning files in the appropriate repository; `personal` records stay
+untracked locally.
 
-Either form stops after import unless you also authorize implementation. Task
-creation requires an existing area; start with [explore](explore.md) if it is
-missing. Use [implement](implement.md) for one imported task or [loop](loop.md)
-for the approved queue. See the [task format](../task-format.md) and
-[reviewed import guide](../user-guide.md#6-import-reviewed-tasks) for details.
+Both forms stop after import unless you also authorize implementation. Task
+creation requires an existing area (start with [explore](explore.md) if you do
+not have one yet). Follow up with [implement](implement.md) for a single task
+or [loop](loop.md) to work through the approved queue. See
+[task format](../task-format.md) and
+[Import reviewed tasks](../user-guide.md#6-import-reviewed-tasks) for details.

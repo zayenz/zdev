@@ -1,12 +1,10 @@
 # Continue through an area
 
-Use loop when you want zdev to work through a named area's approved tasks,
-with independent review and verification and a commit for each completed task. "Goal"
-means the same thing in an active zdev chat.
+Use loop (or "goal" in an active zdev conversation) to work through approved
+tasks one verified commit at a time. You can target one area, several named
+areas in priority order, or every open area.
 
 ## Examples
-
-Paste either request into your coding-agent chat:
 
 ```text
 Use zdev to loop through area greeting until its approved tasks are finished
@@ -20,25 +18,27 @@ prioritizing command-line usability.
 
 ## What happens
 
-After each commit, the agent reads the current task queue again. Ready tasks
-that can finish unattended come first, followed by priority and task number.
-You can add a focus such as "prioritize command-line usability". The agent
-uses that as guidance among eligible tasks, not as an exact text filter.
+After each commit, the agent re-reads the task queue. Tasks marked `afk` come
+first, ordered by priority and numeric ID. If you supply a focus (such as
+"prioritize command-line usability"), the agent reads all ready tasks and uses
+that focus to pick the best fit without bypassing dependencies.
 
-The loop reports each selected task and verified commit. It stops when the
-queue is empty or exhausted, every open task waits on a task in another area,
-the area is already closed, or progress requires
-a decision or resolution of a blocker. Finishing the queue leaves an open area
-open. The ordinary loop does not invent more work when it runs out of tasks.
+The loop reports each selected task and commit, stopping when the queue is
+empty, every remaining open task is blocked on another area, the area is
+closed, or a decision or blocker needs your input. Where the harness supports
+pausing goals (such as Codex), a confirmed blocker pauses the goal and prints a
+`Resume goal:` command so you can continue once it is resolved. Finishing the
+queue leaves the area open; an ordinary loop never invents new tasks on its
+own.
 
-Continuation depends on the harness. When native continuation cannot be
-started safely, the supported fallback completes at most one task and returns
-control. A `CONTINUE zdev-loop greeting` result means more safe work remains;
-it does not mean a background process is running. `PASS` reports the completed
+Continuation depends on the harness. Where native continuation cannot run
+safely, the fallback finishes at most one task and hands control back:
+`CONTINUE zdev-loop greeting` means more safe work remains for a follow-up
+turn (not that a background process is running), `PASS` reports a completed
 stop condition, and `BLOCKER` explains what stopped progress.
 
-The shell command `zdev goal greeting` only prints context. Use a chat request
-to start the loop. For parallel continuation, explicitly ask to use
-[parallel tasks](parallel.md) throughout the run. For hypothesis generation,
-use [research](research.md). The [area-loop reference](../area-loop.md) details
-harness support and stopping behavior.
+Running `zdev goal greeting` in the terminal only prints the continuation
+context; start the loop from chat. For parallel batches inside a loop, request
+[parallel tasks](parallel.md) explicitly; for generating and testing
+hypotheses, use [research](research.md). See [area loop](../area-loop.md) for
+full harness support and stop rules.

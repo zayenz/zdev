@@ -1,51 +1,52 @@
 # Coding guidelines
 
-Zdev gives planning, implementation, and review agents shared expectations for
-the code they work on. The guidelines cover design, naming, data, control flow,
-and completion. They help agents make compatible decisions across tasks and
-conversations, while leaving room for the project's own conventions.
+Zdev gives planning, implementation, and review agents a shared set of coding
+expectations covering design, naming, data, control flow, and completion. The
+goal is consistent judgment across tasks and sessions while respecting the
+project's own conventions.
 
-They apply during ordinary feature work and research changes alike. You do not
-need to repeat them in every request; the installed integration supplies the
-relevant guidance to its workers.
+These guidelines apply to both ordinary feature work and research changes. You
+do not need to paste them into each prompt; the installed integration supplies
+the relevant sections to workers automatically.
 
 ## What the guidelines ask for
 
-- Understand the affected behavior before choosing a design. Read its callers,
-  contracts, relevant tests, and project instructions. Choose the smallest
-  coherent change that meets the agreed outcome.
-- Use names that explain intent and effects at the call site. A function that
-  writes a report should make that effect clear; a name that suggests a simple
-  lookup can mislead its callers.
-- Make data and contracts clear. Preserve meaningful distinctions between
-  absence, failure, and valid results. Make ownership and mutation apparent,
-  and validate external data at its entry point.
-- Structure code so the main operation is understandable before its details.
-  Keep related logic together and separate responsibilities where that helps
-  readers. A cohesive long function can be clearer than many tiny helpers;
+- Understand the affected behavior before choosing a design: read callers,
+  contracts, tests, and project instructions, and pick the smallest coherent
+  change that satisfies the agreed outcome.
+- Name intent and effects clearly at the call site. A function that writes a
+  report should say so in its name; naming it like a read-only lookup misleads
+  callers.
+- Keep data and contracts explicit. Preserve distinctions between absence,
+  failure, and valid values, make ownership and mutation obvious, and validate
+  external inputs at the boundary.
+- Structure code so the main operation reads before its details. Keep related
+  logic together and split responsibilities when it actually helps readers; one
+  cohesive long function is often clearer than a chain of tiny wrappers, and
   extra layers need a concrete benefit.
-- Use the project's formatter, error handling, configuration, and established
-  conventions. Improve names and structure before adding comments to explain
-  confusing code. Comments should preserve constraints and reasons.
-- Match validation to the agreed testing level and the change's risk. Existing
-  checks or a focused reproduction may be enough. A new test should provide
-  useful confidence rather than repeat the implementation.
+- Follow the repository's existing formatter, error handling, and configuration
+  patterns. Fix confusing names and structure before reaching for comments, and
+  reserve comments for constraints and rationale.
+- Match validation to risk. Existing checks or a focused reproduction are often
+  enough; any new test should add real confidence instead of mirroring the
+  implementation line for line.
 
-These are criteria for judgment, not size limits or a requirement to introduce
-a particular architecture. Unrelated cleanup remains separate from the task.
+These are standards for judgment rather than hard line limits or a push toward
+a specific architecture. Unrelated cleanup belongs in its own task.
 
 ## The same expectations through the task
 
 During planning, the agent identifies where behavior belongs and which
-contracts will change. During implementation, it reassesses that plan against
-the code and checks the finished result before handing it over.
+contracts will change. During implementation, it checks that plan against the
+actual code and reviews its own names and boundaries before handing the diff
+over.
 
-The reviewer then checks both the requested behavior and the coding guidelines.
-Passing tests alone does not establish that a change is ready. A misleading
-name or tangled responsibility can require correction when the reviewer can
-explain the misunderstanding or reasoning burden it creates.
+The verifier then evaluates both the requested behavior and the coding
+guidelines. Passing tests alone is not enough for acceptance: a misleading name
+or tangled responsibility is a required correction when the reviewer can point
+to the misunderstanding or reasoning burden it creates.
 
-For example, a useful finding might say:
+A concrete finding looks like this:
 
 ```text
 export.ts:42 — getResults also writes the output file. Its caller looks
@@ -54,25 +55,25 @@ operation to make the write explicit, or separate it if callers need
 the results without writing them.
 ```
 
-This is an illustrative finding, not a rule that every operation must be split.
-Required corrections need a checked location, consequence, and proportionate
-remedy. Optional preferences stay separate and do not block acceptance. See
-[Review and verification](review-and-verification.md) for how this fits the
-task workflow.
+Required corrections always cite a checked location, a real consequence, and a
+proportionate fix. Optional preferences are listed separately and never block
+acceptance. See [Review and verification](review-and-verification.md) for how
+findings move through the task workflow.
 
 ## Language, framework, and project guidance
 
-The common guidelines have supplements for Rust, TypeScript, MiniZinc, Java,
-Kotlin, Python, and C++, plus web behavior, React, and React Router. Agents load
-the ones relevant to the affected code and responsibilities. A React dependency
-does not make every change a React task.
+Alongside the common guide, zdev ships supplements for Rust, TypeScript,
+MiniZinc, Java, Kotlin, Python, and C++, plus web behavior, React, and React
+Router. Agents load only the supplements relevant to the files and
+responsibilities being changed; having React in `package.json` does not turn a
+backend utility edit into a React task.
 
-Project instructions, the area brief, and task requirements supply the local
-context. Explicit user requirements and applicable project constraints govern
-conflicts; material exceptions should be explained. The guidelines preserve
-the agreed outcome and testing level rather than expanding the work during
-review.
+Local project instructions, the area brief, and task requirements always supply
+the immediate context. Explicit user requirements and project constraints win
+any conflict, with material exceptions noted in the report. The guidelines are
+there to protect clarity and scope, not to expand a task during review.
 
-The [shared coding guidance](../skills/zdev/references/coding.md) contains the
-full rules and links to its supplements. The installed copy travels with your
-harness integration; refreshing that integration refreshes its guidance too.
+The [shared coding guidance](../skills/zdev/references/coding.md) holds the
+full rules and links to every supplement. Because the installed copy travels
+with your harness integration, refreshing the integration updates the guidance
+as well.

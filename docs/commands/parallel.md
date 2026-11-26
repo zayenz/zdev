@@ -1,20 +1,19 @@
 # Run compatible tasks in parallel
 
-Use parallel when an area has at least two ready tasks that can proceed
-independently. Two tasks changing the same parser or generated file may be a
-poor match even when neither depends on the other. A single `--name` change
-usually needs only [one implementation](implement.md).
+Use parallel when an area has at least two ready tasks that can proceed without
+stepping on each other. Two tasks modifying the same parser or generated file
+are usually better run sequentially even if neither depends on the other. For a
+single small change, use [implement](implement.md).
 
-Replace the example task IDs with ready tasks from your queue.
-
-Codex, Claude Code, Pi, and capable Oh My Pi sessions support this route.
-OpenCode currently offers sequential Implement because its foreground Task
-surface cannot hand back each completion. T3 orchestration is also sequential.
-See [harness support](../user-guide.md#harness-notes) for capability checks.
+Codex, Claude Code, Pi, and capable Oh My Pi sessions support parallel task
+batches. OpenCode stays on sequential Implement because its foreground Task
+surface cannot return completions individually, and T3 orchestration is also
+sequential. See [harness support](../user-guide.md#harness-notes) for
+details.
 
 ## Examples
 
-Paste either request into your coding-agent chat:
+Replace `greeting-003` and `greeting-004` with ready tasks from your queue:
 
 ```text
 Use zdev to run greeting-003 and greeting-004 in parallel in area greeting.
@@ -29,20 +28,21 @@ with at most two task slots. Keep the worktrees after the batch.
 ## What happens
 
 The agent checks whether the tasks can safely share interfaces, validation
-resources, and the destination checkout. Each admitted task gets its own source
-worktree. The default is four task slots, bounded by available harness capacity;
-you can request a smaller limit. Parallel work consumes model usage faster.
+resources, and the destination checkout, then gives each admitted task its own
+source worktree. The default cap is four slots (bounded by harness capacity),
+though you can ask for fewer; parallel batches also draw model quota faster.
 
-Implementations can overlap. Integration, independent review and verification,
-and the final task commits happen one at a time in the destination. Each accepted task
-has its own commit. A task-local blocker preserves that task's worktree while
-unaffected work may continue.
+Implementation runs concurrently, while integration, independent review and
+verification, and commits still happen one task at a time on the destination
+branch so each accepted task lands as its own commit. If one task hits a local
+blocker, its worktree is preserved while unaffected tasks continue.
 
-A finite batch stops after the named tasks. To refill slots throughout an area,
-explicitly request a [loop](loop.md) using parallel work. Cleanup also needs
-authorization; unfinished or ambiguous worktrees are retained.
+A one-off batch stops after the named tasks. To keep refilling slots across an
+entire area, ask for a [loop](loop.md) with parallel batches explicitly.
+Removing finished worktrees also requires authorization, and unfinished or
+ambiguous worktrees are always kept.
 
-The final report separates committed tasks from preserved unfinished work and
-names any recovery needed. See [recovery](recover.md), the
-[workflow reference](../workflow.md), and the
-[continuation reference](../area-loop.md) for the surrounding lifecycle.
+The final report lists committed tasks separately from preserved worktrees and
+notes any recovery needed. See [recovery](recover.md), the
+[workflow reference](../workflow.md), and [continuation](../area-loop.md) for
+the surrounding rules.

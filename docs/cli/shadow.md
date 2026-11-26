@@ -33,7 +33,7 @@ branch. Before each command, zdev compares the two:
   zdev command on that branch, is therefore never merged into trunk by
   accident.
 
-zdev reports each switch or integration on standard error, prefixed with
+Zdev reports each switch or integration on standard error, prefixed with
 `zdev:`.
 
 When zdev runs Git itself, it changes the shadow repository in the same
@@ -50,10 +50,10 @@ command:
 - `zdev tasks import --commit` and `zdev tasks derive apply` commit the task
   files in the shadow repository. When derived work also commits files in the
   main repository, that main commit gets no change ID either, and the shadow
-  commit names it in its source trailers. zdev makes the shadow
+  commit names it in its source trailers. Zdev makes the shadow
   commit first and removes it again if the main commit fails, leaving other
   staged record changes alone. If the shadow commit cannot get its source
-  trailers afterwards, both commits stand, and the command prints how to add
+  trailers afterward, both commits stand, and the command prints how to add
   the trailers and exits with status 1.
 - `zdev area rebase` rebases the area's shadow branch onto its base's shadow
   branch. If the shadow record has uncommitted changes, or the shadow rebase
@@ -114,7 +114,7 @@ It creates `.zdev`, writes the configuration, creates the shadow repository on
 the main repository's current branch, makes the first commit, and adds
 `/.zdev/` to `.git/info/exclude` unless `.zdev` is already ignored. With
 `--shadow-remote`, a remote that already holds a shadow record is cloned
-instead. zdev starts on the main repository's branch if the remote has it,
+instead. Zdev starts on the main repository's branch if the remote has it,
 otherwise on the remote's default branch. An empty remote is added as
 `origin`. A relative local path is stored as an absolute path.
 
@@ -124,7 +124,7 @@ setting, branches awaiting integration, and orphaned branches. An orphaned
 branch has records that are not merged and no main branch with its name. A
 main branch that was rebased or squashed before it was merged and then deleted
 leaves its shadow branch orphaned, because its commits are not in trunk; bring
-the records in with `zdev shadow integrate BRANCH`. zdev never deletes shadow
+the records in with `zdev shadow integrate BRANCH`. Zdev never deletes shadow
 branches. `zdev status` and `zdev check` include the same
 report. `check` fails when the shadow repository is missing or the main
 repository tracks `.zdev` files.

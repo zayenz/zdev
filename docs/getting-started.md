@@ -1,58 +1,60 @@
 # Your first zdev task
 
-Zdev keeps an agreed plan and its remaining work in your Git repository. Your
-coding agent reads that plan, implements one task, and asks a separate agent to
-review the implementation and verify the result before committing it. You can
-leave the conversation and pick up the same work in another session.
+Zdev keeps an agreed plan and its remaining tasks inside your Git repository.
+Your coding agent reads that plan, implements one task, and hands the result to
+a separate agent to review and verify before committing. Because the state lives
+on disk, you can close the session at any point and resume the same work later.
 
-This tutorial adds a `--name` option to a small Python program. The change is
-deliberately small so you can follow the whole process, including what you
-approve and what the agent does next.
+This tutorial walks through adding a `--name` option to a tiny Python program.
+The change is intentionally trivial so you can see the whole loop (what you
+approve, what the agent does next, and where the state ends up) without getting
+bogged down in application code.
 
-Terminal commands in this guide can also be requested from an agent with
-terminal access. It needs the same tools and repository access. The chat
-examples show when you are asking it to coordinate a workflow rather than
-run one command.
+You can run the terminal commands below yourself or ask an agent with terminal
+access to run them for you. The chat blocks show the requests where you ask the
+agent to coordinate a zdev workflow rather than execute a single command.
 
 ## Install zdev
 
-Zdev does not require Python. To follow its agent workflow, you need Git and
-a coding harness with an authenticated model account. A harness is the app or
-command-line agent you use to work on code, such as Codex or Claude Code. Zdev uses its model access and delegation tools. Installing
-zdev alone does not start agents or provide a model subscription.
+To follow the agent workflow, you need Git and a coding harness (the app or CLI
+agent you use to work on code, such as Codex or Claude Code) with an
+authenticated model account. Zdev uses that harness's model access and
+delegation tools; installing `zdev` on its own does not launch agents or supply
+a model subscription.
 
-The binary supports macOS and Linux on x86-64 and Arm64. This guide uses
-zdev 2.3. Install it with a [Rust toolchain](https://rustup.rs/):
+The binary runs on macOS and Linux (x86-64 and Arm64). This guide targets zdev
+2.3. With a [Rust toolchain](https://rustup.rs/), install it through Cargo:
 
 ```sh
 cargo install zdev --version 2.3.0 --locked
 zdev --version
 ```
 
-[GitHub releases](https://github.com/zayenz/zdev/releases) also provide versioned
-binaries. Check the version when following this guide.
+Prebuilt binaries are also published on
+[GitHub releases](https://github.com/zayenz/zdev/releases). Check `zdev --version`
+to confirm you have 2.3.
 
-Install the integration for your harness:
+Next, install the integration for your harness and verify it:
 
 ```sh
 zdev skill install codex
 zdev skill check codex
 ```
 
-Replace `codex` with `claude`, `opencode`, `pi`, `omp`, or `agy` as appropriate.
-The default installation is for your user and works across repositories.
-The check should report `ok`. After upgrading zdev, refresh it with
-`zdev skill install codex --force`. The
-[harness reference](user-guide.md#harness-notes) describes differences in support.
+Replace `codex` with `claude`, `opencode`, `pi`, `omp`, or `agy` if you use
+another harness. By default this installs at user scope so it works across
+repositories, and `zdev skill check` should report `ok`. Whenever you upgrade
+zdev later, refresh the integration with `zdev skill install codex --force`.
+See the [harness reference](user-guide.md#harness-notes) for how capabilities
+differ across harnesses.
 
 ## Make a small repository
 
-The greeting-program example below needs Python 3 to run `hello.py`. That is a
-requirement of this example, not of zdev. You can use an existing project in any
-language to follow the same planning and implementation workflow.
+The `hello.py` example below uses Python 3, though zdev itself works with any
+language. If you would rather try this in an existing project, the same
+planning and implementation steps apply.
 
-Run these commands in a terminal, in a directory where you keep experiments.
-Choose a directory name that does not already exist:
+In a scratch directory, create a new repository with a one-line greeting script:
 
 ```sh
 mkdir zdev-greeting
@@ -66,10 +68,11 @@ git add hello.py
 git commit -m "Add greeting program"
 ```
 
-The program prints `Hello, world!`. Git needs your usual author name and email
-configured before the commit.
+The script prints `Hello, world!`. Make sure Git has your author name and email
+configured before running the commit.
 
-Initialize zdev while you are on `main`:
+While you are still on `main`, initialize zdev and create a branch and area for
+the change:
 
 ```sh
 zdev init --record personal
@@ -80,21 +83,21 @@ zdev area create greeting \
   --objective "Let hello.py greet a named person with --name."
 ```
 
-`personal` keeps planning files local to this clone. The exclude entry keeps
-Git from staging them. Accepted source changes will still be committed.
-Use `project` instead when you want to share the planning record through Git;
-the [record-policy reference](user-guide.md#3-initialize-a-repository) explains
-that choice and the `pull-request` policy.
+Using `personal` keeps the planning files local to this clone, and the
+`.git/info/exclude` entry prevents Git from staging them while accepted source
+changes are still committed normally. If you want the planning record tracked in
+Git, versioned in its own shadow repository, or reviewed on a pull-request
+branch, see the [record-policy reference](user-guide.md#3-initialize-a-repository).
 
-An *area* groups work toward one objective. This one is named `greeting` and is
-bound to the branch you just created. Its brief and tasks live in
-`.zdev/greeting/`. The brief holds the agreed outcome and boundaries; each task
-has its own Markdown file. `TASKS.md` is a generated index.
+An *area* groups work toward one objective. Here `greeting` is bound to the
+branch you just created, and its files live under `.zdev/greeting/`: `brief.md`
+holds the agreed outcome and boundaries, each task gets its own Markdown file
+under `tasks/`, and `TASKS.md` is generated from them.
 
 ## Agree on the change
 
-Open your coding harness in this repository. The following examples are
-messages to the agent, not terminal commands:
+Open your coding harness in this repository and send the following message in
+chat:
 
 ```text
 Use zdev to explore the greeting area. Add --name NAME to hello.py.
@@ -104,57 +107,60 @@ those two invocations is enough validation for this example.
 Use this checkout for the tutorial.
 ```
 
-The agent reads the repository and updates `.zdev/greeting/brief.md`. Review
-that brief. It should describe the two outputs, the standard-library boundary,
-and the agreed validation. If it introduces unnecessary work, ask it to revise
-the brief before making tasks.
+The agent reads the repository and writes `.zdev/greeting/brief.md`. Read it
+over: it should capture the two expected outputs, the standard-library boundary,
+and the agreed validation. If it adds extra scope you did not ask for, have the
+agent trim the brief before creating tasks.
 
-For a larger change, [discuss](commands/discuss.md) the unresolved design choices
-at this point. Here the requirements are small enough to continue directly.
+For a larger change, this is where you would [discuss](commands/discuss.md)
+open design questions. Here the requirements are already settled, so you can
+move straight to tasks.
 
 ## Review the task
 
-Ask the agent:
+Ask the agent to draft the task bundle:
 
 ```text
 Use zdev to create tasks for greeting. Show me the proposed bundle
 before importing it.
 ```
 
-The agent proposes one or more tasks and renders them for review. Each task
-should say what will change and how completion will be checked. For this
-example, one task is enough. Ask for a smaller split if the proposal adds work
-you did not request.
+The agent proposes one or more tasks and renders them for review, stating what
+will change and how completion will be checked. One task is plenty for this
+example; if the proposal splits it further or introduces extra work, ask for a
+simpler bundle.
 
-Once the displayed bundle matches the brief, reply:
+Once the displayed bundle matches the brief, approve that exact version:
 
 ```text
 Import this exact task bundle for greeting.
 ```
 
-Import records the approved work. It does not start implementation. You can
-stop the conversation here; a new session can read the same brief and tasks.
+Importing records the approved tasks without starting implementation, so you
+can stop here and resume in a new session if you like.
 
 ## Implement, review, and verify
 
-Ask for one task:
+Now ask the agent to carry out one task:
 
 ```text
 Use zdev to implement the next task in greeting in this checkout.
 ```
 
-The agent selects a task whose dependencies are satisfied, implements it, and
-runs the agreed checks. A separate agent reviews the implementation and
-verifies the result against the task and repository rules. Required corrections
-get a correction pass and a focused recheck. Unresolved corrections or a missing prerequisite leave the task open.
+The agent picks a task whose dependencies are satisfied, implements the change,
+and runs the agreed checks. A separate agent then reviews the code and verifies
+it against the task requirements and repository guidelines. If the reviewer
+finds required corrections, the implementer gets one correction pass followed
+by a focused recheck. Anything still unresolved, or any missing prerequisite,
+leaves the task open rather than forcing an acceptance.
 
-After a pass, the coordinating agent records completion and commits the accepted
-source changes. With a personal record, the commit has no zdev trailer, so zdev
-leaves no trace in the history. Project and pull-request records add a
-`Zdev-Change-Id` trailer, which identifies the logical change across rebases.
-A single implementation request stops after that task and its commit.
+Once verification passes, the coordinating agent marks the task done and commits
+the accepted source changes. Under a `personal` record, the commit has no zdev
+trailer, leaving the main Git history clean; `project` and `pull-request`
+records add a `Zdev-Change-Id` trailer to identify the logical change across
+rebases. Because you asked for one task, the run stops after that commit.
 
-Inspect the result in the checkout where the agent reports the commit:
+Check the result in the checkout where the agent committed:
 
 ```sh
 python3 hello.py
@@ -164,27 +170,28 @@ zdev next greeting
 git log -1 --format=full
 ```
 
-The program should print `Hello, world!` and `Hello, Ada!`. Status should show
-the completed task. If you imported only one task, `next` should have no ready
-task left. The source change should be in the reported commit; the personal
-planning record remains local.
+You should see `Hello, world!` and `Hello, Ada!` from the script, the completed
+task in `zdev status`, no ready tasks left in `zdev next` (assuming you imported
+one task), and the source change in the latest commit while `.zdev/` stays
+untracked locally.
 
 ## Continue or finish
 
-For a larger area, [implement](commands/implement.md) handles one ready task.
-[Goal and loop](commands/loop.md) continue through a named area's approved work,
-subject to the harness's continuation support. A [parallel batch](commands/parallel.md)
-can handle compatible tasks in separate worktrees.
+On a larger area, [implement](commands/implement.md) handles one ready task at
+a time, [goal or loop](commands/loop.md) works through the approved queue where
+your harness supports continuation, and a [parallel batch](commands/parallel.md)
+runs compatible tasks in separate worktrees.
 
-An empty queue does not close the area or merge the feature branch. Once you
-have inspected the result, close this tutorial area:
+Finishing the last task leaves the area open so you can review the overall
+result before closing it. Once you are happy with `hello.py`, close the area:
 
 ```sh
 zdev area close greeting
 ```
 
-Merge the branch using your usual Git workflow when you are ready. If work was
-interrupted, use [recovery](commands/recover.md) before starting another task.
-The [command guide](commands/index.md) covers the other things you can ask
-zdev to do; the [workflow reference](workflow.md) explains selection,
-verification, branch handling, and recovery in detail.
+Merge the `greeting` branch with your usual Git workflow whenever you are ready.
+If a run is ever interrupted mid-task, run [recovery](commands/recover.md)
+before starting another task. From here, the [command guide](commands/index.md)
+lists the other requests you can make in chat, and the
+[workflow reference](workflow.md) covers task selection, verification, branch
+handling, and recovery in full.

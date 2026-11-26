@@ -56,15 +56,17 @@ tasks that implement it.
 
 On the project's trunk branch, choose how the `.zdev` record should be kept:
 
-- `personal` keeps it in this clone. Add `/.zdev/` to `.git/info/exclude`.
-- `project` keeps it as durable, collaborative repository state.
+- `personal` keeps it local to this clone; add `/.zdev/` to `.git/info/exclude`.
+- `project` keeps it as durable, shared repository state committed with the code.
 - `pull-request` keeps it on the feature branch during review and removes it
   before squash merge.
+- `shadow` keeps it out of the main repository while versioning `.zdev` in its
+  own Git repository at `.zdev/.git`, optionally pushed to a remote.
 
 Initialize zdev, then create an area on a feature branch:
 
 ```sh
-zdev init --record personal # or: project, pull-request
+zdev init --record personal # or: project, pull-request, shadow
 git switch -c scheduling
 zdev area create scheduling \
   --title "Scheduling support" \
@@ -75,31 +77,31 @@ Zdev creates `area.toml`, `brief.md`, `TASKS.md`, and a `tasks/` directory under
 `.zdev/scheduling/`. The individual task files are authoritative; `TASKS.md` is
 generated from them.
 
-Keep unfinished plans, future ideas, and collected research under
-`.zdev/_notes/`, as individual files or folders of related documents. The skill
-supports **add note**, **list notes**, and **make area from note**. Notes have no
-required format and stay outside the task queue. See
+Unfinished plans, future ideas, and collected research can live under
+`.zdev/_notes/` as individual files or folders of related documents. The skill
+supports **add note**, **list notes**, and **make area from note**. Notes have
+no required format and stay outside the task queue; see
 [Notes for future work](docs/user-guide.md#keep-notes-for-future-work).
 
 ### Add and select tasks
 
-The skill normally produces a task bundle for the binary to import. Other tools
-can produce the same JSON format:
+The skill normally produces a task bundle for the binary to import, and other
+tools can produce the same JSON format:
 
 ```sh
 zdev tasks import scheduling --from path/to/tasks.json
 ```
 
-The harness normally stores a proposed bundle for review, has an independent
-reviewer check non-trivial work, and shows you the final Markdown. Once you
-approve it, the harness imports that exact version. It carries the review ID
-for you. For tracked records, the import can commit the tasks and an approved
+In normal use, the harness stores a proposed bundle for review, has an
+independent reviewer check non-trivial work, and shows you the rendered
+Markdown. Once you approve it, the harness imports that exact version using its
+review ID. For tracked records, the import can commit the tasks and an approved
 brief update together.
 
-You can delegate task creation and import with “create and import the tasks
-without asking me.” The harness reviews and validates the bundle, then imports
-it within that authority. AFK tasks may split into useful in-scope tasks without
-another approval; scope and acceptance criteria still apply.
+You can delegate task creation and import with "create and import the tasks
+without asking me." The harness still reviews and validates the bundle before
+importing it. AFK tasks may split into useful in-scope tasks without another
+approval, while keeping the agreed scope and acceptance criteria.
 
 See [Import reviewed tasks](docs/user-guide.md#6-import-reviewed-tasks) for the
 review commands and approval rules. Direct `--from` import remains available
@@ -113,48 +115,50 @@ zdev next scheduling --format json
 ```
 
 Harness workflows use `zdev work-context` to collect the selected task, branch
-status, and Git changes together. They can store this context for worker
-handoffs and compare it with fresh state before completion. See
+status, and Git changes in one payload, store snapshots for worker handoffs,
+and compare them against fresh state before completion. See
 [Work-context snapshots](docs/workflow-round-trips.md) for the snapshot commands.
 
-With only an area, zdev selects ready work by AFK suitability, priority, then
+Given only an area, zdev picks ready work by AFK suitability, priority, and
 numeric task ID. If you give the loop a focus, the harness reads all ready
-tasks and chooses the best fit.
+tasks and selects the best fit.
 
-Activate the installed zdev skill and ask it to loop or set a goal for an area.
-Both words select the same route. The skill continues one verified commit at a
-time where the harness supports native continuation; OpenCode and Pi stop after
-one task and report `CONTINUE` when fresh ready work remains.
+Activate the installed zdev skill and ask it to loop or set a goal for an area
+(both words select the same route). Where the harness supports native
+continuation, the skill proceeds one verified commit at a time; OpenCode and Pi
+stop after one task and report `CONTINUE` when fresh ready work remains.
 
 ### Run serial research in Codex and Claude Code
 
 Configure an open research area with a measured baseline and executable
-correctness/evaluator commands, then ask `$zdev` to **run research in the area**
-within a stated scope. Codex and Claude Code use separate serial routes that generate
-supporting tasks and hypotheses, execute them on the current branch, and read
-retained lessons before proposing more work. The default allowance is 20 work
-attempts; explicitly asking to run **until interrupted** removes that default
-while retaining supplied targets, time and command limits.
+correctness and evaluator commands, then ask `$zdev` to **run research in the
+area** within a stated scope. Codex and Claude Code have separate serial routes
+that generate supporting tasks and hypotheses, run them on the current branch,
+and read retained lessons before proposing further work. The default allowance
+is 20 work attempts; asking to run **until interrupted** removes that default
+while keeping any supplied targets, time limits, and command limits.
 
-The coordinator independently verifies candidates proposed for keep and checks
-rejected results itself. Local experiment finalize retains candidate history,
-keeps or restores code, and commits the task's measured conclusion. Empty queues
-permit more scoped proposals; target, budget, interruption and shared blocker
-are distinct stops. A fresh session resumes the same run and its remaining
-allowance from durable records. Ordinary Implement and Loop keep their existing
-behavior. See [Serial research](docs/research.md#serial-research-in-codex-and-claude-code) for
-requests, accounting and recovery.
+The coordinator sends candidates proposed for keep through independent
+verification and checks rejected results itself. Local experiment finalization
+retains candidate history, keeps or restores code, and commits the task's
+measured conclusion. An empty queue permits more scoped proposals, while target,
+budget, interruption, and shared blockers are distinct stop conditions. A fresh
+session resumes the same run and its remaining allowance from durable records.
+Ordinary Implement and Loop keep their normal behavior. See
+[Serial research](docs/research.md#serial-research-in-codex-and-claude-code)
+for requests, accounting, and recovery.
 
-Codex and Claude Code also support an explicit **rolling research** request with separate
-worker and measurement limits. It refills free role capacity while siblings
-prepare, starts each source from current accepted code, and serializes destination
-acceptance. Stale candidates reconcile and remeasure. See
+Codex and Claude Code also support an explicit **rolling research** request
+with separate worker and measurement limits. It refills free worker capacity
+while siblings prepare, starts each source from the current accepted code, and
+serializes acceptance on the destination; stale candidates reconcile and
+remeasure. See
 [Rolling research](docs/research.md#rolling-research-in-codex-and-claude-code).
 
 ### Complete and commit work
 
-After the harness has implemented and reviewed the task, record the result and
-commit the staged changes:
+After the harness implements and verifies a task, record the result and commit
+the staged changes:
 
 ```sh
 zdev task done scheduling scheduling-001 \
@@ -166,56 +170,56 @@ git add <explicit-implementation-path>... \
 zdev commit -m "feat: add scheduling model"
 ```
 
-`zdev task done` records the supplied result and validation summary. It does
-not implement or review the code. `zdev commit` commits the existing Git index
-and, with project and pull-request records, adds a stable `Zdev-Change-Id`
-trailer. Personal and shadow records keep zdev out of the main history.
+`zdev task done` records the supplied summary and validation without
+implementing or reviewing code. `zdev commit` commits the existing Git index
+and, for `project` and `pull-request` records, adds a stable `Zdev-Change-Id`
+trailer. `personal` and `shadow` records keep zdev out of the main history.
 
-A managed task-import commit, including a modified area brief when present,
-does not interrupt the selected task. Zdev considers the additions the next
-time you run `zdev next`.
+A managed task-import commit (including a modified area brief when present) does
+not interrupt the selected task; zdev considers the additions the next time you
+run `zdev next`.
 
-For a `pull-request` record, commit `.zdev` normally during review. Immediately
-before squash merge, use a clean feature branch and run:
+For a `pull-request` record, commit `.zdev` normally during review, then run
+the following on a clean feature branch immediately before squash merge:
 
 ```sh
 zdev cleanup squash
 ```
 
-This creates one plain Git commit deleting only tracked `.zdev` files. It has
-no `Zdev-Change-Id`; checked-in harness integrations outside `.zdev` remain.
-The command prepares the final tree only. A normal merge or rebase that retains
-feature commits still keeps `.zdev` in reachable history.
+That creates one plain Git commit deleting only tracked `.zdev` files, with no
+`Zdev-Change-Id`, while leaving checked-in harness integrations outside `.zdev`
+intact. It prepares the final tree for a squash merge; a regular merge or
+rebase that keeps the feature commits also keeps `.zdev` in reachable history.
 
 ## The skill: a harness workflow
 
-The skill supplies contextual coding advice throughout planning, implementation
-and review. Shared guidance covers design, naming, contracts, control flow and
-completion. Language and framework supplements are loaded for the affected code;
-project instructions and explicit user requirements determine how they apply.
+The skill supplies contextual coding guidance across planning, implementation,
+and review. Shared guidance covers design, naming, contracts, control flow, and
+completion, and language or framework supplements load for the affected code.
+Project instructions and explicit user requirements govern how they apply.
 
-Independent review checks readability as well as behavior. Required corrections
-need checked locations and concrete consequences; optional suggestions do not
-block acceptance. Implementers check names and responsibility boundaries before
-claiming readiness; reviewers assess them explicitly before a pass. Passing
-tests does not waive these requirements. Ordinary implementation allows one
-correction pass followed by a focused recheck. If required corrections remain,
-the harness preserves the work and reports the decision needed to continue.
-The guidance also watches for death loops: repeated failed fixes, unchanged
-retries, or task splitting without implementation progress. A retry needs a
-concrete changed approach; repeated failure preserves the work and reports
-what is needed to continue.
+Independent review checks readability alongside behavior. Required corrections
+must cite checked locations and concrete consequences; optional suggestions stay
+separate and do not block acceptance. Implementers check names and
+responsibility boundaries before claiming readiness, and reviewers assess them
+explicitly before passing a task; passing tests alone does not waive them.
+Ordinary implementation allows one correction pass and a focused recheck; if
+required corrections remain, the harness preserves the work and reports the
+decision needed to continue. The guidance also guards against death loops
+(repeated failed fixes, unchanged retries, or task splitting without
+implementation progress) by requiring a concrete change of approach on retry and
+stopping with preserved work if failure repeats.
 
-Ask the harness for `zdev review` to review local changes, or supply a branch,
+Ask the harness for `zdev review` to review local changes, or specify a branch,
 commit range, files, or code boundary. This read-only skill route works without
 `.zdev` and reports checked findings, including naming and decomposition issues.
-Use **Verify** to assess an explicit ready task for acceptance. `zdev review` is
-a harness request, not a binary subcommand.
+Use **Verify** to assess an explicit ready task for acceptance. (`zdev review`
+is a harness request, not a binary subcommand.)
 
-The skill is the normal way to use zdev from a coding harness. It is installed
-by the same binary and uses the same `.zdev` task record.
+The skill is the normal way to use zdev from a coding harness; the same binary
+installs it and both operate on the `.zdev` record.
 
-Check or install a user-scoped skill for the harness you use:
+Check or install a user-scoped skill for your harness:
 
 ```sh
 zdev skill check codex --scope user
@@ -223,18 +227,18 @@ zdev skill install codex
 # or: claude, opencode, pi, omp, agy
 ```
 
-User-scoped skills work across repositories. To install one in the current
+User-scoped skills work across repositories. To install one inside the current
 repository, initialize zdev first and use project scope:
 
 ```sh
 zdev skill install codex --scope project --guidance auto
 ```
 
-Project installations put harness-native files under `.codex`, `.claude`,
-`.opencode`, `.pi`, `.omp`, or `.agents`. The supported harnesses are Codex,
-Claude Code, OpenCode, Pi, Oh My Pi, and Google Antigravity (`agy`).
+Project installations place harness-native files under `.codex`, `.claude`,
+`.opencode`, `.pi`, `.omp`, or `.agents`. Supported harnesses are Codex, Claude
+Code, OpenCode, Pi, Oh My Pi, and Google Antigravity (`agy`).
 
-Once installed, ask the harness to use zdev explicitly. The usual workflow is:
+Once installed, ask the harness to use zdev explicitly. The usual flow is:
 
 1. **Explore an objective** to build or revise the area's brief.
 2. **Discuss the brief** to test choices that could change scope, behavior,
@@ -247,14 +251,13 @@ Once installed, ask the harness to use zdev explicitly. The usual workflow is:
 6. Complete the task and commit the accepted changes through the binary.
 
 **Improve** surveys the codebase and proposes candidate work without creating
-tasks or changing production code. **Investigate** answers one named
-uncertainty through research, diagnosis, or a disposable prototype. Both can
-remain read-only until their result becomes part of an agreed objective.
+tasks or editing production code, and **Investigate** answers one named
+uncertainty through research, diagnosis, or a disposable prototype. Both stay
+read-only until their result becomes part of an agreed objective.
 
-The skill does not replace the task record or make design decisions on behalf
-of the developer. It gives the harness a common route through the brief, task
-selection, implementation, review, verification, and completion steps that the
-binary records.
+The skill does not replace the task record or make design decisions for you; it
+gives the harness a consistent route through the brief, task selection,
+implementation, review, verification, and commit steps recorded by the binary.
 
 Use `zdev config` to inspect project settings and choose worker models:
 
@@ -265,34 +268,35 @@ zdev config set worker.codex.implementer gpt-6.1-sol high
 zdev config unset worker.codex.implementer
 ```
 
-Tasks may declare complexity as `routine`, `standard`, or `advanced`; omission
-means `standard`. Routine work uses the routine implementer. Advanced work gets
-a read-only plan before its first edit. Every route uses a fresh standard
-verifier.
+Tasks may declare complexity as `routine`, `standard`, or `advanced` (omission
+means `standard`). Routine work uses the routine implementer, advanced work
+gets a read-only plan before its first edit, and every route uses a fresh
+standard verifier.
 
 Inside T3 Code, Codex and Claude Code coordinate workers through T3's MCP by
-default. Name the route to choose worker harnesses: “Use zdev with T3
+default. Name the route to pick worker harnesses: "Use zdev with T3
 orchestration to loop through area scheduling, using Codex for implementation
-and Claude Code for verification.” Ask for native orchestration to opt out.
-This uses the same task records and verification gates, with sequential T3-owned
-workers. Goal/loop uses the main thread's visible T3 `/goal` and reports each
-phase there, while completion wakes deliver worker results; it does not use
-Claude's packaged workflow.
-See [T3 Code coordination](docs/t3-code.md) for installation and limits.
+and Claude Code for verification." Ask for native orchestration to opt out.
+This route keeps the same task records and verification gates with sequential
+T3-owned workers; goal/loop uses the main thread's visible T3 `/goal` to report
+each phase while completion wakes deliver worker results, without using
+Claude's packaged workflow. See [T3 Code coordination](docs/t3-code.md) for
+installation and limits.
 
 ## Area reports
 
 The companion [zdev-area-report skill](skills/zdev-area-report/SKILL.md)
 researches an area and writes a report for readers who have not followed its
-development. It includes question prompts, MDX fixtures and an Astro renderer.
+development, bundled with question prompts, MDX fixtures, and an Astro renderer.
 Editable source and a self-contained HTML reading copy live together under
-`.zdev/reports/<area>/<date>-<name>/`. Reports normally use prose and tables;
-small JavaScript widgets are available when interaction helps explain a result.
+`.zdev/reports/<area>/<date>-<name>/`. Reports rely primarily on prose and
+tables, with small JavaScript widgets available when interaction helps explain
+a result.
 
-The skill is available from this checkout and the Codex plugin's skills
-directory. It is separate from the binary's existing `zdev skill install`
-workflow. Its [generation guide](skills/zdev-area-report/references/generation.md)
-describes dependency setup and the `init` and `build` commands.
+This skill is available from this checkout and the Codex plugin's skills
+directory, separate from `zdev skill install`. Its
+[generation guide](skills/zdev-area-report/references/generation.md) describes
+dependency setup along with the `init` and `build` commands.
 
 ## Adapted skills
 

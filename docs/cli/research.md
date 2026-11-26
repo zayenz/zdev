@@ -62,7 +62,7 @@ invalidation, the accepted baseline aggregate without samples, `limits`,
 `consumed` and `remaining`, unsettled reservations, unfinished checkpoints, pending
 admissions, the acceptance-lane task, ready and blocked task counts, the next ready task, `unreachable_minimum_gain`, any
 `cross_area_waits`, and `next_action`. Its size does not grow with recorded
-attempts, observations or tasks. `context`, `inspect --full`, and every command
+attempts, observations, or tasks. `context`, `inspect --full`, and every command
 that changes the run return the complete projection.
 
 Run operations that change existing authorization use the returned run and

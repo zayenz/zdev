@@ -1,11 +1,10 @@
 # Recover interrupted work
 
-Use recover when a session stopped during implementation, verification,
-completion, or a managed rebase. It resumes from the actual files and Git state.
+Use recover when a session stopped partway through implementation,
+verification, completion, or a managed rebase. Recovery inspects the actual
+files and Git state on disk and picks up from there.
 
 ## Examples
-
-Paste either request into your coding-agent chat:
 
 ```text
 Use zdev to recover interrupted work in area greeting and resume the task.
@@ -20,27 +19,29 @@ Inspect the Git state and explain any conflict that needs a decision.
 
 ## What happens
 
-The agent reads the task records, checkout, and available handoff. It works
-out which changes belong to the task, restores the known review stage, and
-resumes the unfinished step. If verification passed and only the final commit
-failed, recovery can finish that checkpoint without starting another implementation.
+The agent inspects the task records, working tree, and any saved handoff to
+identify which edits belong to the task, reconstruct the last completed stage,
+and finish what remains. If verification already passed and only the final
+commit failed, recovery can complete that checkpoint without redoing
+implementation.
 
-An interruption does not reset the correction allowance. If the previous run
-exhausted its correction pass, the agent reports the remaining findings and
-the continuation decision needed. If ownership of a local change cannot be
-established, it preserves the change and asks.
+An interruption does not reset the correction allowance: if an earlier run
+already used its correction pass, recovery reports the remaining findings and
+asks how you want to proceed. Whenever ownership of a local edit is ambiguous,
+the agent preserves it and asks.
 
-For an interrupted parallel batch, name it explicitly:
+To recover an interrupted parallel batch, name it explicitly:
 
 ```text
 Use zdev to recover and resume the interrupted parallel batch in greeting.
 ```
 
-The result names completed commits, remaining work, preserved worktrees, and
-any blocker. A managed rebase uses `zdev area rebase` and its continue or abort
-operations; recovery inspects the state before choosing one. Explicit trunk
-areas do not need a managed rebase.
+The report lists completed commits, remaining work, preserved worktrees, and
+any blocker. For an interrupted managed rebase, recovery inspects the Git state
+before deciding whether to continue or abort through `zdev area rebase`. Trunk
+areas do not use managed rebases.
 
 See [workflow recovery](../workflow.md#recovery) and
-[managed rebases](../workflow.md#managed-rebases). Research runs have their own
-recorded measurements and limits; use the resume request in [research](research.md).
+[managed rebases](../workflow.md#managed-rebases). For interrupted research
+runs, use the resume prompt in [research](research.md) so measured evidence and
+consumed allowance are preserved.
